@@ -17,6 +17,7 @@ from backend.api.common import error_response
 from backend.auth import ChatGPTAuth
 from backend.catalog import ModelCatalog
 from backend.config import RuntimeConfig, load_runtime_config
+from backend.frontend import mount_frontend
 from backend.gateway import Gateway, build_router
 from backend.providers import ModelDiscovery, OutboundHTTP
 from backend.storage import Storage
@@ -112,6 +113,7 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
             headers={"Cache-Control": "no-store"},
         )
 
+    mount_frontend(application)
     return application
 
 
