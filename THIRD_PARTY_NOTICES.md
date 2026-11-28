@@ -6,6 +6,8 @@ Ferry's `backend/auth/`, `backend/providers/`, and `backend/protocols/` adapt pr
 
 The following license applies to the adapted portions:
 
+Ferry's `backend/harness/` also adapts Codex configuration/catalog conventions and DSH YAML boundary-comment preservation from OpenCodex's `backend/integrations/`. Ferry uses the provider identifier `ferry`, DPAPI-backed recovery records, per-field/fragment ownership, and independent preview/apply/restore APIs. OpenCodex's native-account reuse, compaction providers, workflow orchestration, effort overrides and fallback policy are not included.
+
 MIT License
 
 Copyright (c) 2026 opencodex contributors

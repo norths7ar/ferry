@@ -1,6 +1,6 @@
 # 架构设计
 
-本文描述 Ferry 的目标架构及已落地的职责边界。阶段 1 已实现运行配置、存储与凭据底座、健康检查和独立 `service/` 生命周期管理；阶段 2 已实现提供商预设、出站认证、ChatGPT OAuth 与模型目录发现/合并；阶段 3 已实现生成协议编解码、网关路由、执行、受限续聊与基础观测；阶段 4 已实现管理 API、观测查询汇总和离线 OpenAPI 导出。客户端接入和管理网页尚未实现。
+本文描述 Ferry 的目标架构及已落地的职责边界。阶段 1 已实现运行配置、存储与凭据底座、健康检查和独立 `service/` 生命周期管理；阶段 2 已实现提供商预设、出站认证、ChatGPT OAuth 与模型目录发现/合并；阶段 3 已实现生成协议编解码、网关路由、执行、受限续聊与基础观测；阶段 4 已实现管理 API、观测查询汇总和离线 OpenAPI 导出；阶段 5 已实现 Codex/DSH 独立配置适配器及管理接口。管理网页尚未实现，真实客户端调用尚待联调。
 
 ## 总体结构
 
@@ -58,7 +58,7 @@ FastAPI lifespan 在启动时打开存储并建立共享出站 HTTP 客户端和
 
 `backend/api/` 按提供商、订阅、模型和观测组织 `/api/...` 路由，全部使用 async 处理器，与仓储共用事件循环。API 仅编排领域接口和公开 DTO，不复制认证或目录合并逻辑。`common.py` 提供错误模型及脱敏边界；422 不回显输入、validator ctx 或未知字段名，所有管理响应禁止缓存，浏览器写请求校验同源。凭据存在性使用 `Credentials.has()`，不为展示而解密。ChatGPT 直达登录入口可自动创建默认单账号连接；公开摘要只显示脱敏账号标签，不输出内部账号 ID、令牌或回调。
 
-`backend/openapi.py` 在不加载运行配置、不启动 lifespan 的独立 FastAPI 实例中挂载相同管理路由，输出确定性的 UTF-8 OpenAPI JSON。离线导出不创建存储、DPAPI 实例或出站客户端，后续前端可直接从该契约生成 TypeScript 类型。当前未建立前端工程、Harness API 或额外占位端点；具体路径与分页/错误契约见 [管理 API](management-api.md)。
+`backend/openapi.py` 在不加载运行配置、不启动 lifespan 的独立 FastAPI 实例中挂载相同管理路由，输出确定性的 UTF-8 OpenAPI JSON，包含 Harness 端点。离线导出不创建存储、DPAPI 实例或出站客户端，也不发现或读取客户端配置，后续前端可直接从该契约生成 TypeScript 类型。当前未建立前端工程或额外占位端点；具体路径与分页/错误契约见 [管理 API](management-api.md)。
 
 ## 请求与转换
 
@@ -89,6 +89,10 @@ API 凭据与 ChatGPT OAuth 分开适配。ChatGPT 使用 Ferry 自己的单账�
 ## Harness 集成
 
 每个 Harness 有独立 adapter，管理字段、文件格式与恢复记录各有明确所有者。预览展示具体修改，应用后记录所管理内容；恢复撤销 Ferry 的修改并保留无关内容。接入保存、应用失败和网关运行状态分别反馈。
+
+`backend/harness/codex.py` 使用 tomlkit 管理根路由字段、Ferry provider 的必要字段、独立模型目录及显式 subagent 默认模型/角色投影；`dsh.py` 使用 ruamel.yaml 只管理 Ferry provider 片段，支持桌面 profile 和 legacy settings。两者处理自己的解析、所有权检查及选择性恢复，不读取客户端登录文件。`manager.py` 负责显式目标、有效模型筛选、预览 revision、操作互斥、DPAPI 写前记录和失败回滚；`files.py` 负责受限读取与原子替换。`api/harness.py` 使用既有管理错误和 Schema 契约，所有处理器仍在后端事件循环调用仓储。
+
+恢复状态复用 schema v3 的 `Storage.harness`，不增加数据库版本。快照的原文和应用结果只以 DPAPI 密文保存，公开 DTO 只给文件路径与托管新值摘要。再次应用会按当前未托管内容更新可恢复基线；字段释放后重新取得所有权时，保留新的原值。发生中断或冲突时保留写前记录，不强制覆盖外部编辑。详细所有权、客户端锁及中断恢复语义见 [Harness 接入](harness.md)。
 
 Codex adapter 负责路由设置、有效模型目录和必要的 subagent 配置投影；目录候选、默认模型和角色设置分开。候选数量限制属于 Codex 版本行为，不硬编码为 Ferry 配置列表的上限。DSH adapter 只维护自己的 provider 片段。客户端配置同步不要求网关理解或调度客户端的 Agent 工作流。
 

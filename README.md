@@ -6,7 +6,7 @@ Ferry 是独立项目，不再作为 OpenCodex Lite 分支发展。它围绕作�
 
 ## 当前状态
 
-阶段 1 已建立本地 SQLite 配置与记录存储、Windows 当前用户 DPAPI 凭据保护，以及可独立启停的后台服务。阶段 2 增加提供商预设、出站认证、Ferry 独立单账号 ChatGPT OAuth 与令牌刷新，以及模型目录发现和元数据合并。阶段 3 增加三类生成入口、四类上游协议适配、模型路由、受限 Responses 续聊及基础观测记录。阶段 4 增加 `/api/...` 管理接口、观测筛选与汇总，以及离线 OpenAPI 导出。客户端配置接入和网页尚未实现。
+阶段 1 已建立本地 SQLite 配置与记录存储、Windows 当前用户 DPAPI 凭据保护，以及可独立启停的后台服务。阶段 2 增加提供商预设、出站认证、Ferry 独立单账号 ChatGPT OAuth 与令牌刷新，以及模型目录发现和元数据合并。阶段 3 增加三类生成入口、四类上游协议适配、模型路由、受限 Responses 续聊及基础观测记录。阶段 4 增加 `/api/...` 管理接口、观测筛选与汇总，以及离线 OpenAPI 导出。阶段 5 增加 Codex/DSH 配置接入的状态、预览、应用、恢复与冲突检测。网页尚未实现；真实客户端调用仍需单独联调。
 
 ## 本地运行
 
@@ -36,4 +36,5 @@ uv run --locked python -m service stop --json
 - [提供商与认证](docs/providers.md)：阶段 2 的领域接口、OAuth 生命周期、模型元数据来源与验证范围。
 - [协议支持](docs/protocols.md)：生成入口、原生与跨协议路径、字段矩阵、续聊与错误边界。
 - [管理 API](docs/management-api.md)：运行概览、提供商/订阅/模型管理、观测查询与 `python -m backend.openapi` 离线导出。
+- [Harness 接入](docs/harness.md)：Codex/DSH 托管范围、路径覆盖、预览、可逆应用与恢复边界。
 - [开发约束](AGENTS.md)：开发时必须遵循的范围、工具链和协作规则。

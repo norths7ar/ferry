@@ -1,6 +1,6 @@
 # 管理 API 与离线 Schema
 
-阶段 4 提供 `/api/...` 管理接口，供后续网页调用；当前没有前端工程、Harness 接入 API 或占位业务路由。所有处理器为异步函数，在后端事件循环上调用同线程 SQLite 仓储。请求、响应与错误均有 Pydantic Schema；生成协议入口仍由独立网关处理。
+阶段 4 提供 `/api/...` 管理接口，阶段 5 增加 Harness 接入接口，供后续网页调用；当前没有前端工程或占位业务路由。所有处理器为异步函数，在后端事件循环上调用同线程 SQLite 仓储。请求、响应与错误均有 Pydantic Schema；生成协议入口仍由独立网关处理。
 
 ## 接口目录
 
@@ -30,6 +30,8 @@
 | `GET /api/requests/summary` | 同条件汇总请求、状态及已报告用量 | 200 |
 
 模型路由可能含斜杠，因此编辑操作在 JSON body 中接收 `route_id`，删除操作使用 query 参数，不要求前端将它拼为路径段。删除一个模型后，后续目录刷新仍可重新发现并建立它。
+
+Harness 另提供 `GET /api/harness/codex`、`GET /api/harness/dsh`，以及各自的 `POST /preview`、`POST /apply`、`POST /restore`。它们返回状态、逐文件托管摘要和可选的预览 revision 校验，不返回原配置或恢复快照。所有接口均为 200 成功响应，冲突使用统一 409 错误；路径覆盖、Codex options 和恢复细节见 [Harness 接入](harness.md)。这些端点自动包含在离线 Schema 中，导出不会读取客户端目录。
 
 ## 凭据与授权流程
 

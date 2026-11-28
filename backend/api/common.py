@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 
 from backend.auth import AuthorizationRequired, ChatGPTAuth, InvalidTokenResponse, TokenError
 from backend.catalog import ModelCatalog
+from backend.harness.types import HarnessError
 from backend.providers import OutboundHTTP, ProviderRequestError
 from backend.storage import Storage
 
@@ -93,6 +94,8 @@ class ManagementRoute(APIRoute):
                 return response
             except APIError as error:
                 return error_response(error.status, error.code, error.message)
+            except HarnessError as error:
+                return error_response(409, error.code, error.message)
             except RequestValidationError as error:
                 # Validator messages and ctx can contain secrets too. Only stable messages
                 # and declared field locations are public; unknown keys are not echoed.
