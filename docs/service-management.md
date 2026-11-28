@@ -1,10 +1,10 @@
 # 服务管理
 
-Ferry 的独立 `service/` 管理程序负责后台进程生命周期，可脱离 Service Desk 使用。当前 HTTP 服务提供 `/health`、模型列表和三类生成端点，详见 [协议支持](protocols.md)；提供商配置、认证、目录维护和观测查询通过 [管理 API](management-api.md) 提供。管理网页、登录自启和专用安装更新入口尚未实现。
+Ferry 的独立 `service/` 管理程序负责后台进程生命周期，可脱离 Service Desk 使用。当前 HTTP 服务提供管理网页、`/health`、模型列表和三类生成端点，详见 [协议支持](protocols.md)；网页通过 [管理 API](management-api.md) 管理提供商、认证、目录、客户端接入和观测记录。登录自启和专用安装更新入口尚未实现。
 
 ## 环境与命令
 
-在 Windows 当前用户会话中运行，使用仓库声明的 Python 3.14.10 和 uv 工具链。首次在仓库根执行 `uv sync --locked` 创建项目虚拟环境。管理程序从仓库 `.venv/Scripts/python.exe` 启动后端，不注册全局命令，也不依赖计划任务。
+在 Windows 当前用户会话中运行，使用仓库声明的 Python 3.14.10 和 uv 工具链。首次在仓库根执行 `uv sync --locked` 创建项目虚拟环境。网页还需按 [前端开发](frontend.md) 构建 `frontend/dist`；服务启动时存在构建产物即启用同源托管，构建完成后重启服务即可打开网页。管理程序从仓库 `.venv/Scripts/python.exe` 启动后端，不注册全局命令，也不依赖计划任务。
 
 在仓库根目录，通过项目虚拟环境执行：
 
@@ -85,12 +85,12 @@ CLI JSON 包含 `schema_version: 1`、`service: "ferry"`、`state`、`detail`、
   "python": "E:/Projects/ferry/.venv/Scripts/python.exe",
   "module": "service",
   "port": 18083,
-  "url": "http://127.0.0.1:18083/health",
+  "url": "http://127.0.0.1:18083",
   "health_url": "http://127.0.0.1:18083/health"
 }
 ```
 
-当前 `url` 指向健康 JSON，待管理网页实现后再改为网页地址。自定义参数可用 Service Desk 的 `args` 数组或 `env` 对象传入，并相应修改 port、url、health_url。服务 id 必须为 `ferry`，以匹配健康响应。契约来源为 Service Desk 的 `docs/service-integration.md`；接入无需新增 Ferry 专用分支。
+`url` 打开管理网页，`health_url` 保持轻量 JSON 探测。自定义参数可用 Service Desk 的 `args` 数组或 `env` 对象传入，并相应修改 port、url、health_url。服务 id 必须为 `ferry`，以匹配健康响应。契约来源为 Service Desk 的 `docs/service-integration.md`；接入无需新增 Ferry 专用分支。
 
 ## 本阶段验证
 

@@ -1,6 +1,6 @@
 # 生成协议支持
 
-本文记录阶段 3 的后端实现。提供商和模型可通过阶段 4 的 [管理 API](management-api.md) 或 `Storage`、认证与目录领域接口配置；配置网页尚未实现。协议矩阵已经隔离 MockTransport 验证，不代表真实提供商、Codex 或 DSH 的端到端验收。
+本文记录生成协议层的后端实现。提供商和模型可通过管理网页、[管理 API](management-api.md) 或 `Storage`、认证与目录领域接口配置。协议矩阵已经隔离 MockTransport 验证，不代表真实提供商、Codex 或 DSH 的端到端验收。
 
 ## 入口与路由
 

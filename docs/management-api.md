@@ -70,8 +70,8 @@ uv run --locked python -m backend.openapi
 uv run --locked python -m backend.openapi --output openapi.json
 ```
 
-不指定输出路径时向 stdout 写 UTF-8 JSON；指定路径时写入该文件，父目录需已存在。导出仅包含管理 API，适合后续 `openapi-typescript` 直接消费；服务运行时的 `/openapi.json` 还包含生成入口和健康检查。离线入口构建相同的管理路由与 Schema，但不导入应用运行配置、不进入 lifespan、不初始化 DPAPI 或 SQLite、不建立 HTTP 客户端，也不访问网络。排序后的 JSON 在同一代码和依赖版本下确定性一致。
+不指定输出路径时向 stdout 写 UTF-8 JSON；指定路径时写入该文件，父目录需已存在。导出仅包含管理 API，由前端 `openapi-typescript` 直接消费；服务运行时的 `/openapi.json` 还包含生成入口和健康检查。离线入口构建相同的管理路由与 Schema，但不导入应用运行配置、不进入 lifespan、不初始化 DPAPI 或 SQLite、不建立 HTTP 客户端，也不访问网络。排序后的 JSON 在同一代码和依赖版本下确定性一致。
 
 ## 验证边界
 
-已用隔离 SQLite/DPAPI 与 MockTransport 验证管理 CRUD、最后一个提供商删除、模型来源维护及刷新、浏览器/设备授权与回调、取消登出、422 脱敏、观测分页过滤与 nullable 汇总。已独立审查并复验跨 Origin 写保护和凭据改变后的目录刷新拒收；离线导出已验证 stdout/文件字节一致，以及数据库/网络调用陷阱不触发。临时验证不作为永久测试文件保留。真实账号授权、提供商调用和网页端到端使用尚未验收。
+已用隔离 SQLite/DPAPI 与 MockTransport 验证管理 CRUD、最后一个提供商删除、模型来源维护及刷新、浏览器/设备授权与回调、取消登出、422 脱敏、观测分页过滤与 nullable 汇总。已独立审查并复验跨 Origin 写保护和凭据改变后的目录刷新拒收；离线导出已验证 stdout/文件字节一致，以及数据库/网络调用陷阱不触发。临时验证不作为永久测试文件保留。网页已通过隔离数据和模拟上游完成主要管理交互验证，详见 [前端开发](frontend.md)。真实账号授权、提供商调用与客户端生成流程尚未验收。

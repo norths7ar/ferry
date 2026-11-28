@@ -24,7 +24,7 @@
 Windows 11，使用 PowerShell 7。建立项目时以 `E:/Projects/agent-workspace/machine-rebuild/tooling-versions.json` 为版本依据，并将采用版本记录到项目配置和锁文件；不能仅因为某版本已安装就选用它。
 
 - Python 使用 uv、项目虚拟环境、Ruff 和 Pyright；不全局安装包。建立配置时采用共享 Ruff/Pyright 基线，不用无依据的 Any、cast 或 suppression 掩盖类型问题。
-- 新前端使用 TypeScript、pnpm、ESLint 和 Prettier。具体框架尚未确定；按实际需要选择，不默认迁入旧前端依赖。
+- 前端继承共享 Node、pnpm、ESLint 和 Prettier 基线；本项目采用 TypeScript + React + Vite、Radix Themes、Lucide、React Router、React Query 与 openapi-typescript。保持共享 UI 与后端 Schema 类型生成边界，具体命令及依赖选择见 [前端开发](docs/frontend.md)，不默认迁入旧前端依赖。
 - 工具配置参考 `machine-rebuild` 中对应共享配置。Lint/格式工具使用精确开发依赖，维护锁文件。
 - 普通开发遵守项目已采用的版本和命令；添加依赖前检查现有清单。大型框架、模型权重和数据集下载需明确批准。
 

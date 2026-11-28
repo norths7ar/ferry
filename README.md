@@ -6,7 +6,7 @@ Ferry 是独立项目，不再作为 OpenCodex Lite 分支发展。它围绕作�
 
 ## 当前状态
 
-阶段 1 已建立本地 SQLite 配置与记录存储、Windows 当前用户 DPAPI 凭据保护，以及可独立启停的后台服务。阶段 2 增加提供商预设、出站认证、Ferry 独立单账号 ChatGPT OAuth 与令牌刷新，以及模型目录发现和元数据合并。阶段 3 增加三类生成入口、四类上游协议适配、模型路由、受限 Responses 续聊及基础观测记录。阶段 4 增加 `/api/...` 管理接口、观测筛选与汇总，以及离线 OpenAPI 导出。阶段 5 增加 Codex/DSH 配置接入的状态、预览、应用、恢复与冲突检测。网页尚未实现；真实客户端调用仍需单独联调。
+阶段 1–5 已实现本地 SQLite/DPAPI 存储、独立后台服务、提供商与 ChatGPT 认证、模型目录、三类入站与四类出站协议、管理 API，以及 Codex/DSH 可逆配置接入。阶段 6 增加全新 TypeScript 管理网页，由 FastAPI 同源托管。真实上游授权和客户端调用仍需按实际环境单独联调。
 
 ## 本地运行
 
@@ -19,7 +19,16 @@ uv run --locked python -m service restart --json
 uv run --locked python -m service stop --json
 ```
 
-默认监听 `127.0.0.1:18083`，数据保存在仓库根 `data/`。运行参数、日志位置及 Service Desk 接入配置见 [服务管理](docs/service-management.md)。当前没有管理网页，健康检查地址为 `http://127.0.0.1:18083/health`。
+默认监听 `127.0.0.1:18083`，数据保存在仓库根 `data/`。首次使用网页前，使用 Node 26.13.1 和 pnpm 12.21.0 构建前端，再启动或重启服务：
+
+```powershell
+cd frontend
+pnpm install --frozen-lockfile
+pnpm generate:api
+pnpm build
+```
+
+打开 `http://127.0.0.1:18083` 管理提供商、模型目录、客户端接入及用量记录；健康检查仍为 `/health`。运行参数、日志及 Service Desk 示例见 [服务管理](docs/service-management.md)，开发命令和类型生成见 [前端开发](docs/frontend.md)。没有 `frontend/dist` 时，后端 API 和网关仍可独立运行。
 
 ## 目标能力
 
@@ -37,4 +46,5 @@ uv run --locked python -m service stop --json
 - [协议支持](docs/protocols.md)：生成入口、原生与跨协议路径、字段矩阵、续聊与错误边界。
 - [管理 API](docs/management-api.md)：运行概览、提供商/订阅/模型管理、观测查询与 `python -m backend.openapi` 离线导出。
 - [Harness 接入](docs/harness.md)：Codex/DSH 托管范围、路径覆盖、预览、可逆应用与恢复边界。
+- [前端开发](docs/frontend.md)：工具链、共享界面、离线类型生成与同源部署。
 - [开发约束](AGENTS.md)：开发时必须遵循的范围、工具链和协作规则。

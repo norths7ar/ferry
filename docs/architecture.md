@@ -1,10 +1,10 @@
 # 架构设计
 
-本文描述 Ferry 的目标架构及已落地的职责边界。阶段 1 已实现运行配置、存储与凭据底座、健康检查和独立 `service/` 生命周期管理；阶段 2 已实现提供商预设、出站认证、ChatGPT OAuth 与模型目录发现/合并；阶段 3 已实现生成协议编解码、网关路由、执行、受限续聊与基础观测；阶段 4 已实现管理 API、观测查询汇总和离线 OpenAPI 导出；阶段 5 已实现 Codex/DSH 独立配置适配器及管理接口。管理网页尚未实现，真实客户端调用尚待联调。
+本文描述 Ferry 的目标架构及已落地的职责边界。阶段 1–5 已实现运行配置、SQLite/DPAPI 存储、后台服务、提供商与认证、模型目录、协议转换与网关、管理 API 和 Codex/DSH 配置适配；阶段 6 增加 TypeScript 管理网页、离线生成类型和 FastAPI 同源托管。真实客户端调用尚待联调。
 
 ## 总体结构
 
-Ferry 使用 Python 后端和网页管理界面。网关与网页由同一本机服务提供，独立的 `service/` 管理程序负责后台生命周期。前端使用 TypeScript，具体框架和依赖在建立项目时确定。
+Ferry 使用 Python 后端和 TypeScript/React 网页管理界面。网关与网页由同一本机服务提供，独立的 `service/` 管理程序负责后台生命周期。前端由 Vite 构建，页面通过共享 UI 原语组装。
 
 ```mermaid
 flowchart LR
@@ -58,7 +58,15 @@ FastAPI lifespan 在启动时打开存储并建立共享出站 HTTP 客户端和
 
 `backend/api/` 按提供商、订阅、模型和观测组织 `/api/...` 路由，全部使用 async 处理器，与仓储共用事件循环。API 仅编排领域接口和公开 DTO，不复制认证或目录合并逻辑。`common.py` 提供错误模型及脱敏边界；422 不回显输入、validator ctx 或未知字段名，所有管理响应禁止缓存，浏览器写请求校验同源。凭据存在性使用 `Credentials.has()`，不为展示而解密。ChatGPT 直达登录入口可自动创建默认单账号连接；公开摘要只显示脱敏账号标签，不输出内部账号 ID、令牌或回调。
 
-`backend/openapi.py` 在不加载运行配置、不启动 lifespan 的独立 FastAPI 实例中挂载相同管理路由，输出确定性的 UTF-8 OpenAPI JSON，包含 Harness 端点。离线导出不创建存储、DPAPI 实例或出站客户端，也不发现或读取客户端配置，后续前端可直接从该契约生成 TypeScript 类型。当前未建立前端工程或额外占位端点；具体路径与分页/错误契约见 [管理 API](management-api.md)。
+`backend/openapi.py` 在不加载运行配置、不启动 lifespan 的独立 FastAPI 实例中挂载相同管理路由，输出确定性的 UTF-8 OpenAPI JSON，包含 Harness 端点。离线导出不创建存储、DPAPI 实例或出站客户端，也不发现或读取客户端配置。`frontend` 的 `generate:api` 命令调用此入口并通过 openapi-typescript 生成纳入版本控制的纯类型定义，薄 fetch 客户端和页面共用这一契约；具体路径与分页/错误契约见 [管理 API](management-api.md)。
+
+## 管理网页与同源托管
+
+`frontend/src/` 按 API 客户端、共享组件和页面划分职责。应用外壳提供概览、提供商、模型目录、客户端接入及用量与错误导航；Radix Themes 统一表单、表格、弹窗和视觉样式，Lucide 统一图标。React Query 管理服务端状态、轮询和写入后的缓存刷新；React Router 提供独立页面 URL。API Key 与手动 OAuth 回调只作为写入表单内容使用，不存入浏览器持久化存储。Harness 预览与应用绑定同一组目标、选项和 revision，用户修改输入后必须重新预览。
+
+工具链继承全局 `machine-rebuild` 基线：Node 26.13.1、pnpm 12.21.0、ESLint 10.15.0、Prettier 3.10.1，并复制适配共享 ESLint/Prettier 配置。TypeScript + React + Vite、Radix Themes、Lucide、React Router、React Query 和 openapi-typescript 是 Ferry 本项目选择，分别服务于类型化页面开发、共享交互与样式、统一图标、页面导航、远端状态管理及后端契约复用。依赖和锁文件由 `frontend/package.json`、`pnpm-lock.yaml` 管理，开发与生成命令见 [前端开发](frontend.md)。
+
+`backend/frontend.py` 在 `frontend/dist/index.html` 存在时，把静态托管挂到所有后端路由之后。无扩展名的网页路径回退到入口 HTML；缺失资源保持 404，目录穿越不回退。保留 `/api`、`/v1`、`/chat`、`/responses`、`/messages`、`/models`、`/health`、`/docs`、`/redoc` 和 `/openapi.json` 命名空间，未知后端路径也不会变成网页。没有构建产物时不挂载前端，后端独立运行不受影响。Vite 开发服务器代理 `/api` 和 `/health`，生产服务使用同源相对路径请求。
 
 ## 请求与转换
 

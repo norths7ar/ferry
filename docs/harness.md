@@ -60,4 +60,4 @@ Ferry provider 片段包含 displayName、openai-responses API、baseURL 与模�
 
 隔离验证覆盖两类 DSH 存储、Codex 多于 16 个候选、预览零写入、首次/幂等应用、注释与外部编辑保留、托管冲突、字段释放后重新接管、精确恢复、多文件失败回滚、回滚失败后恢复、DSH writer lock、DPAPI 与公开 DTO 脱敏。管理 API 和离线 OpenAPI 已验证；导出时禁用 home、配置文件、SQLite 和网络读取仍可得到确定性 Schema。
 
-没有新增永久测试，没有读取或修改真实 Codex/DSH 配置，没有启动真实客户端验证调用。后续真实接入需要用户明确授权后另行联调，阶段 6 前端尚未实现。
+没有新增永久测试，没有读取或修改真实 Codex/DSH 配置，没有启动真实客户端验证调用。网页已提供独立 Codex/DSH 面板和预览后应用、预览后恢复流程；真实接入仍需用户明确授权后另行联调。
