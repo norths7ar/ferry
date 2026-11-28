@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from backend.credentials import WindowsCredentialProtector
-from backend.storage.records import HarnessRecord, ModelRecord, ProviderRecord, RequestRecord
+from backend.storage.models import Models, record_metadata
+from backend.storage.records import HarnessRecord, ProviderRecord, RequestRecord
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _SCHEMA = (
     """CREATE TABLE providers (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
@@ -44,9 +44,18 @@ class Providers:
 
     def save(self, record: ProviderRecord) -> None:
         endpoint = urlsplit(record.base_url)
+        if endpoint.scheme not in {"http", "https"} or not endpoint.hostname:
+            raise ValueError("Provider base URL must be an HTTP or HTTPS address")
         if endpoint.username is not None or endpoint.password is not None:
             raise ValueError("Provider base URL must not contain embedded credentials")
         with self._db:
+            if (
+                record.kind == "chatgpt"
+                and self._db.execute(
+                    "SELECT 1 FROM providers WHERE kind='chatgpt' AND id<>?", (record.id,)
+                ).fetchone()
+            ):
+                raise ValueError("Ferry supports one ChatGPT subscription connection")
             self._db.execute(
                 """INSERT INTO providers VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=excluded.kind,
@@ -59,56 +68,13 @@ class Providers:
             ProviderRecord(*row) for row in self._db.execute("SELECT * FROM providers ORDER BY id")
         ]
 
+    def get(self, provider_id: str) -> ProviderRecord | None:
+        row = self._db.execute("SELECT * FROM providers WHERE id=?", (provider_id,)).fetchone()
+        return None if row is None else ProviderRecord(*row)
+
     def delete(self, provider_id: str) -> None:
         with self._db:
             self._db.execute("DELETE FROM providers WHERE id=?", (provider_id,))
-
-
-class Models:
-    def __init__(self, connection: sqlite3.Connection) -> None:
-        self._db = connection
-
-    def save(self, record: ModelRecord) -> None:
-        with self._db:
-            self._db.execute(
-                """INSERT INTO models VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(route_id) DO UPDATE SET provider_id=excluded.provider_id,
-                native_model_id=excluded.native_model_id, display_name=excluded.display_name,
-                context_length=excluded.context_length, input_modalities=excluded.input_modalities,
-                reasoning_levels=excluded.reasoning_levels, visible=excluded.visible,
-                priority=excluded.priority""",
-                (
-                    record.route_id,
-                    record.provider_id,
-                    record.native_model_id,
-                    record.display_name,
-                    record.context_length,
-                    json.dumps(record.input_modalities),
-                    json.dumps(record.reasoning_levels),
-                    record.visible,
-                    record.priority,
-                ),
-            )
-
-    def list(self) -> list[ModelRecord]:
-        return [
-            ModelRecord(
-                row[0],
-                row[1],
-                row[2],
-                row[3],
-                row[4],
-                tuple(json.loads(row[5])),
-                tuple(json.loads(row[6])),
-                bool(row[7]),
-                row[8],
-            )
-            for row in self._db.execute("SELECT * FROM models ORDER BY priority DESC, route_id")
-        ]
-
-    def delete(self, route_id: str) -> None:
-        with self._db:
-            self._db.execute("DELETE FROM models WHERE route_id=?", (route_id,))
 
 
 class Credentials:
@@ -253,8 +219,21 @@ class Storage:
             if version == 0:
                 for statement in _SCHEMA:
                     connection.execute(statement)
-                connection.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
-            elif version != SCHEMA_VERSION:
+                version = 1
+            if version == 1:
+                connection.execute("""CREATE TABLE model_sources (
+                    route_id TEXT PRIMARY KEY REFERENCES models(route_id) ON DELETE CASCADE,
+                    manual TEXT NOT NULL, discovered TEXT NOT NULL,
+                    static TEXT NOT NULL, listed INTEGER)""")
+                # Preserve every v1 value and routing alias as explicitly maintained metadata.
+                for record in Models(connection).list():
+                    connection.execute(
+                        "INSERT INTO model_sources VALUES (?, ?, '{}', '{}', NULL)",
+                        (record.route_id, record_metadata(record).model_dump_json()),
+                    )
+                connection.execute("PRAGMA user_version=2")
+                version = 2
+            if version != SCHEMA_VERSION:
                 raise RuntimeError("Unsupported database schema version")
             connection.commit()
             return cls(connection, path, protector)

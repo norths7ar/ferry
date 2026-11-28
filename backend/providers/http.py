@@ -1,0 +1,117 @@
+"""Outbound authentication adapted from OpenCodex (MIT; THIRD_PARTY_NOTICES.md)."""
+
+from collections.abc import Mapping
+
+import httpx
+
+from backend.auth.chatgpt import ChatGPTAuth
+from backend.storage import ProviderRecord, Storage
+
+from .registry import preset, validate_base_url, validate_provider
+
+API_KEY_NAME = "api_key"
+
+
+class ProviderRequestError(RuntimeError):
+    """Safe outbound error without credential-bearing request or response text."""
+
+
+class OutboundHTTP:
+    """Use the lifespan-owned standard HTTP client; never substitute DNS or transports."""
+
+    def __init__(self, client: httpx.AsyncClient, storage: Storage, chatgpt: ChatGPTAuth) -> None:
+        self.client = client
+        self.storage = storage
+        self.chatgpt = chatgpt
+
+    def set_api_key(self, provider: ProviderRecord, key: str | None) -> None:
+        validate_provider(provider)
+        if provider.kind == "chatgpt":
+            raise ValueError("ChatGPT subscription credentials are managed through OAuth")
+        if key:
+            self.storage.credentials.set(provider.id, API_KEY_NAME, key.encode("utf-8"))
+        else:
+            self.storage.credentials.delete(provider.id, API_KEY_NAME)
+
+    def _key_headers(self, provider: ProviderRecord, *, discovery: bool) -> dict[str, str]:
+        protected = self.storage.credentials.get(provider.id, API_KEY_NAME)
+        try:
+            key = protected.decode("utf-8") if protected else ""
+        except UnicodeDecodeError:
+            raise ProviderRequestError("Stored API key is not valid UTF-8") from None
+        if not key and preset(provider.kind).authentication != "optional-key":
+            raise ProviderRequestError("This provider requires an API key")
+        headers: dict[str, str] = {"content-type": "application/json"}
+        if provider.protocol == "anthropic":
+            headers["anthropic-version"] = "2023-06-01"
+        if key:
+            if provider.protocol == "google-genai":
+                headers["x-goog-api-key"] = key
+            elif provider.protocol == "anthropic" and not (
+                discovery and provider.kind in {"deepseek", "mimo"}
+            ):
+                headers["x-api-key"] = key
+            else:
+                headers["authorization"] = f"Bearer {key}"
+        return headers
+
+    async def request(
+        self,
+        provider: ProviderRecord,
+        method: str,
+        url: str,
+        *,
+        params: Mapping[str, str] | None = None,
+        content: bytes | None = None,
+        discovery: bool = False,
+    ) -> httpx.Response:
+        validate_provider(provider)
+        validate_base_url(url)
+        target = httpx.URL(url)
+        if params:
+            target = target.copy_merge_params(params)
+        subscription = provider.kind == "chatgpt"
+        if subscription:
+            base = httpx.URL(provider.base_url)
+            if (
+                (target.scheme, target.host, target.port or 443)
+                != (
+                    base.scheme,
+                    base.host,
+                    base.port or 443,
+                )
+                or not target.path.startswith(base.path.rstrip("/") + "/")
+                or any(part in {".", ".."} for part in target.path.split("/"))
+            ):
+                raise ValueError("Subscription credentials cannot be sent outside its destination")
+        credential = await self.chatgpt.token(provider.id) if subscription else None
+        for attempt in (0, 1):
+            if credential is not None:
+                headers = {
+                    "content-type": "application/json",
+                    "authorization": f"Bearer {credential.access}",
+                    "chatgpt-account-id": credential.account_id,
+                    "x-codex-installation-id": credential.installation_id,
+                    "originator": "codex_cli_rs",
+                }
+            else:
+                headers = self._key_headers(provider, discovery=discovery)
+            try:
+                response = await self.client.request(
+                    method,
+                    target,
+                    headers=headers,
+                    content=content,
+                    follow_redirects=False,
+                )
+            except httpx.HTTPError:
+                raise ProviderRequestError("Outbound HTTP request failed") from None
+            if response.status_code != 401 or credential is None or attempt:
+                return response
+            await response.aclose()
+            credential = await self.chatgpt.token(
+                provider.id,
+                rejected_access=credential.access,
+                expected_account_id=credential.account_id,
+            )
+        raise AssertionError("Unreachable request retry state")

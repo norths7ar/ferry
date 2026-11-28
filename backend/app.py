@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from backend.auth import ChatGPTAuth
+from backend.catalog import ModelCatalog
 from backend.config import RuntimeConfig, load_runtime_config
+from backend.providers import ModelDiscovery, OutboundHTTP
 from backend.storage import Storage
 
 SERVICE_ID = "ferry"
@@ -23,16 +27,36 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         application.state.ready = False
         application.state.shutting_down = False
-        storage = Storage.open(runtime_config.data_dir)
-        application.state.storage = storage
-        application.state.ready = True
         try:
-            yield
+            async with AsyncExitStack() as resources:
+                storage = Storage.open(runtime_config.data_dir)
+                resources.callback(storage.close)
+                application.state.storage = storage
+                client = await resources.enter_async_context(
+                    httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=True)
+                )
+                application.state.http = client
+                chatgpt = ChatGPTAuth(storage, client)
+                resources.push_async_callback(chatgpt.close)
+                application.state.chatgpt = chatgpt
+                outbound = OutboundHTTP(client, storage, chatgpt)
+                application.state.outbound = outbound
+                discovery = ModelDiscovery(outbound)
+                application.state.catalog = ModelCatalog(storage, discovery)
+                application.state.ready = True
+                try:
+                    yield
+                finally:
+                    application.state.shutting_down = True
+                    application.state.ready = False
         finally:
             application.state.shutting_down = True
             application.state.ready = False
-            storage.close()
             application.state.storage = None
+            application.state.http = None
+            application.state.chatgpt = None
+            application.state.outbound = None
+            application.state.catalog = None
 
     application = FastAPI(
         title="Ferry",
@@ -43,6 +67,10 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
     application.state.ready = False
     application.state.shutting_down = False
     application.state.storage = None
+    application.state.http = None
+    application.state.chatgpt = None
+    application.state.outbound = None
+    application.state.catalog = None
 
     @application.get("/health")
     async def health() -> JSONResponse:
