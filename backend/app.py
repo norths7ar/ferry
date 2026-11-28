@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from backend.auth import ChatGPTAuth
 from backend.catalog import ModelCatalog
 from backend.config import RuntimeConfig, load_runtime_config
+from backend.gateway import Gateway, build_router
 from backend.providers import ModelDiscovery, OutboundHTTP
 from backend.storage import Storage
 
@@ -43,6 +44,9 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
                 application.state.outbound = outbound
                 discovery = ModelDiscovery(outbound)
                 application.state.catalog = ModelCatalog(storage, discovery)
+                gateway = Gateway(storage, outbound)
+                resources.callback(gateway.close)
+                application.state.gateway = gateway
                 application.state.ready = True
                 try:
                     yield
@@ -57,6 +61,7 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
             application.state.chatgpt = None
             application.state.outbound = None
             application.state.catalog = None
+            application.state.gateway = None
 
     application = FastAPI(
         title="Ferry",
@@ -71,6 +76,8 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
     application.state.chatgpt = None
     application.state.outbound = None
     application.state.catalog = None
+    application.state.gateway = None
+    application.include_router(build_router())
 
     @application.get("/health")
     async def health() -> JSONResponse:

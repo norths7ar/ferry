@@ -1,6 +1,6 @@
 # 提供商、认证与模型目录
 
-阶段 2 提供后端领域接口，不提供管理业务 HTTP API、生成网关或前端。以下接口由同一后端事件循环调用，不读取或修改 Codex、DSH 的配置与登录文件。
+本文描述阶段 2 的提供商、认证与目录领域接口。以下接口由同一后端事件循环调用，不读取或修改 Codex、DSH 的配置与登录文件。阶段 3 的生成入口与兼容边界见 [协议支持](protocols.md)；管理业务 HTTP API 和前端尚未实现。
 
 ## 预设与连接
 
@@ -17,7 +17,7 @@
 | `google-ai-studio` | `api` 为 `https://generativelanguage.googleapis.com/v1beta` | 固定 `google-genai` |
 | `custom` | 显式提供 base_url 与 protocol | 四种出站协议均可选 |
 
-MiMo 的 token-plan 域名为 `token-plan-cn.xiaomimimo.com`，其他 MiMo 变体使用 `api.xiaomimimo.com`。DeepSeek 所列变体都从源站 `/models` 发现模型，MiMo 从对应源站 `/v1/models` 发现，两者发现认证均为 Bearer，与生成协议选择分开处理。这些预设声明出站协议和认证方式，不代表已实现生成协议编码或完成真实提供商调用验收。
+MiMo 的 token-plan 域名为 `token-plan-cn.xiaomimimo.com`，其他 MiMo 变体使用 `api.xiaomimimo.com`。DeepSeek 所列变体都从源站 `/models` 发现模型，MiMo 从对应源站 `/v1/models` 发现，两者发现认证均为 Bearer，与生成协议选择分开处理。预设和生成协议适配已实现，真实提供商调用仍需分别联调验收。
 
 ## 出站 HTTP 与 API Key
 

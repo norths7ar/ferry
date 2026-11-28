@@ -2,7 +2,7 @@
 
 ## OpenCodex
 
-Ferry's `backend/auth/` and `backend/providers/` adapt provider endpoint definitions, model discovery behavior, and ChatGPT OAuth/token handling from OpenCodex (`backend/providers/registry.py`, `endpoints.py`, `discovery.py`, `backend/auth/access.py`, `chatgpt.py`, and `tokens.py`). Ferry uses its own storage and lifecycle integration; OpenCodex's address-pinning and IP/DNS restrictions are not included.
+Ferry's `backend/auth/`, `backend/providers/`, and `backend/protocols/` adapt provider endpoint definitions, discovery, ChatGPT OAuth/token handling and required subscription compatibility, and protocol/SSE behavior from OpenCodex (`backend/providers/`, `backend/auth/`, and `backend/protocols/`). The historical Google adapter at commit `ca381c45228775bd0950318117c9b3e5d16335e2`, `src/adapters/google.ts`, was also consulted for Google AI Studio wire behavior. Ferry uses its own IR, storage, bounded continuation state and lifecycle integration; OpenCodex's address-pinning, IP/DNS restrictions, generation-policy overrides and other product scope are not included.
 
 The following license applies to the adapted portions:
 
@@ -27,3 +27,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Inkwell
+
+Ferry's protocol IR, request encoding and SSE parsing also draw on the organization and protocol examples in Inkwell's `backend/llm/`. Ferry implements gateway-side request decoding and downstream response encoding independently and does not retain Inkwell's effort-to-budget policy, output clamps or silent unsupported-field omission.
+
+Copyright 2026 Inkwell Contributors
+
+Licensed under the Apache License, Version 2.0. A copy of the license is included in [licenses/Inkwell-Apache-2.0.txt](licenses/Inkwell-Apache-2.0.txt). The adapted portions have been changed for Ferry's gateway behavior and supported protocol boundary.

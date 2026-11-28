@@ -1,6 +1,6 @@
 # 服务管理
 
-Ferry 的独立 `service/` 管理程序负责后台进程生命周期，可脱离 Service Desk 使用。当前 HTTP 服务只提供 `/health`，没有管理网页或模型调用端点；阶段 2 的提供商认证和目录能力仅提供后端领域接口。登录自启和专用安装更新入口尚未实现。
+Ferry 的独立 `service/` 管理程序负责后台进程生命周期，可脱离 Service Desk 使用。当前 HTTP 服务提供 `/health`、模型列表和三类生成端点，详见 [协议支持](protocols.md)；提供商配置、认证和目录维护仍提供后端领域接口。管理网页、登录自启和专用安装更新入口尚未实现。
 
 ## 环境与命令
 
@@ -94,4 +94,4 @@ CLI JSON 包含 `schema_version: 1`、`service: "ferry"`、`state`、`detail`、
 
 ## 本阶段验证
 
-使用隔离临时数据目录和空闲端口，直接调用 Service Desk 现有 `managed_command` 完成 start、status、GET /health、restart、stop，并确认后端正常关闭日志、端口释放和运行记录清理。另已验证重复启停、操作锁、未知监听进程不被终止、PID/启动身份不匹配拒绝管理、无效运行记录、CLI 覆盖环境变量、存储初始化失败后的进程清理，以及 SQLite/DPAPI 读写和重开。未在 Service Desk 图形界面注册实际卡片，也未验收尚未实现的网页或生成请求流程。
+使用隔离临时数据目录和空闲端口，直接调用 Service Desk 现有 `managed_command` 完成 start、status、GET /health、restart、stop，并确认后端正常关闭日志、端口释放和运行记录清理。另已验证重复启停、操作锁、未知监听进程不被终止、PID/启动身份不匹配拒绝管理、无效运行记录、CLI 覆盖环境变量、存储初始化失败后的进程清理，以及 SQLite/DPAPI 读写和重开。阶段 3 接入网关后已复跑真实进程启停。未在 Service Desk 图形界面注册实际卡片；生成请求的隔离验证及真实上游验收范围见协议文档。
