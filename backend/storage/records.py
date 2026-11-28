@@ -49,3 +49,22 @@ class RequestRecord:
     reasoning_tokens: int | None = None
     cached_input_tokens: int | None = None
     error_code: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RequestPage:
+    items: list[RequestRecord]
+    total: int
+    limit: int
+    offset: int
+
+
+@dataclass(frozen=True, slots=True)
+class RequestSummary:
+    total_requests: int
+    error_count: int
+    status_counts: dict[str, int]
+    input_tokens: int | None
+    output_tokens: int | None
+    reasoning_tokens: int | None
+    cached_input_tokens: int | None

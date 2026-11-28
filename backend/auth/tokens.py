@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+import re
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -59,6 +60,7 @@ class Credential(BaseModel):
     generation: str = Field(min_length=1, repr=False)
     expires: float = Field(allow_inf_nan=False)
     needs_reauth: bool = False
+    account_label: str | None = None
 
     def access_token(self) -> AccessToken:
         return AccessToken(
@@ -81,6 +83,28 @@ def claims(token: object) -> dict[str, object]:
         return object_value(json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))))
     except ValueError, IndexError, TypeError:
         return {}
+
+
+def account_label(payload: dict[str, object]) -> str | None:
+    """Extract display-only metadata and discard the unmasked account address."""
+    for token in (payload.get("id_token"), payload.get("access_token")):
+        parsed = claims(token)
+        profile = parsed.get("https://api.openai.com/profile")
+        email = parsed.get("email")
+        if not email and isinstance(profile, dict):
+            email = profile.get("email")
+        if isinstance(email, str) and len(email) <= 254:
+            local, separator, domain = email.rpartition("@")
+            if (
+                separator
+                and local
+                and local[0].isascii()
+                and local[0].isalnum()
+                and re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?", domain)
+                and "." in domain
+            ):
+                return f"{local[0]}***@{domain.lower()}"
+    return None
 
 
 def credentials(payload: dict[str, object], previous: Credential | None = None) -> Credential:
@@ -120,6 +144,7 @@ def credentials(payload: dict[str, object], previous: Credential | None = None) 
         expires=time.time() + expires,
         generation=secrets.token_hex(16),
         installation_id=previous.installation_id if previous else str(uuid4()),
+        account_label=account_label(payload) or (previous.account_label if previous else None),
     )
 
 

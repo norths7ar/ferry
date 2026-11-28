@@ -7,9 +7,13 @@ from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
+from backend.api import build_management_router
+from backend.api.common import error_response
 from backend.auth import ChatGPTAuth
 from backend.catalog import ModelCatalog
 from backend.config import RuntimeConfig, load_runtime_config
@@ -78,6 +82,15 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
     application.state.catalog = None
     application.state.gateway = None
     application.include_router(build_router())
+    application.include_router(build_management_router())
+
+    @application.exception_handler(HTTPException)
+    async def handle_http_error(request: Request, error: HTTPException):
+        if request.url.path == "/api" or request.url.path.startswith("/api/"):
+            return error_response(
+                error.status_code, "request_error", "Request could not be processed"
+            )
+        return await http_exception_handler(request, error)
 
     @application.get("/health")
     async def health() -> JSONResponse:

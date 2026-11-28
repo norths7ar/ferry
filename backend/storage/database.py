@@ -8,9 +8,10 @@ from urllib.parse import urlsplit
 
 from backend.credentials import WindowsCredentialProtector
 from backend.storage.models import Models, record_metadata
-from backend.storage.records import HarnessRecord, ProviderRecord, RequestRecord
+from backend.storage.records import HarnessRecord, ProviderRecord
+from backend.storage.requests import Requests, utc_timestamp
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 _SCHEMA = (
     """CREATE TABLE providers (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
@@ -105,6 +106,15 @@ class Credentials:
             raise ValueError("Unsupported credential protection format")
         return self._protector.unprotect(row[1])
 
+    def has(self, provider_id: str, name: str) -> bool:
+        """Inspect credential presence without loading or decrypting its payload."""
+        return (
+            self._db.execute(
+                "SELECT 1 FROM credentials WHERE provider_id=? AND name=?", (provider_id, name)
+            ).fetchone()
+            is not None
+        )
+
     def delete(self, provider_id: str, name: str) -> None:
         with self._db:
             self._db.execute(
@@ -150,40 +160,6 @@ class Harness:
     def delete(self, record_id: str) -> None:
         with self._db:
             self._db.execute("DELETE FROM harness_records WHERE id=?", (record_id,))
-
-
-class Requests:
-    def __init__(self, connection: sqlite3.Connection) -> None:
-        self._db = connection
-
-    def add(self, record: RequestRecord) -> None:
-        with self._db:
-            self._db.execute(
-                "INSERT INTO requests VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    record.id,
-                    record.started_at,
-                    record.provider_id,
-                    record.model_id,
-                    record.status,
-                    record.duration_ms,
-                    record.input_tokens,
-                    record.output_tokens,
-                    record.reasoning_tokens,
-                    record.cached_input_tokens,
-                    record.error_code,
-                ),
-            )
-
-    def recent(self, limit: int = 100) -> list[RequestRecord]:
-        if limit < 1:
-            raise ValueError("Limit must be positive")
-        return [
-            RequestRecord(*row)
-            for row in self._db.execute(
-                "SELECT * FROM requests ORDER BY started_at DESC, id DESC LIMIT ?", (limit,)
-            )
-        ]
 
 
 class Storage:
@@ -233,6 +209,25 @@ class Storage:
                     )
                 connection.execute("PRAGMA user_version=2")
                 version = 2
+            if version == 2:
+                for identifier, started_at in connection.execute(
+                    "SELECT id, started_at FROM requests"
+                ).fetchall():
+                    connection.execute(
+                        "UPDATE requests SET started_at=? WHERE id=?",
+                        (utc_timestamp(started_at), identifier),
+                    )
+                connection.execute("DROP INDEX requests_started_at")
+                connection.execute(
+                    "CREATE INDEX requests_started_at ON requests(started_at DESC, id DESC)"
+                )
+                for column in ("provider_id", "model_id", "status"):
+                    connection.execute(
+                        f"CREATE INDEX requests_{column}_time "
+                        f"ON requests({column}, started_at DESC, id DESC)"
+                    )
+                connection.execute("PRAGMA user_version=3")
+                version = 3
             if version != SCHEMA_VERSION:
                 raise RuntimeError("Unsupported database schema version")
             connection.commit()

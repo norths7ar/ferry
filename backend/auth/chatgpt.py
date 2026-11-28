@@ -56,6 +56,7 @@ class AuthStatus:
     flow_state: FlowState
     error: str | None = None
     credential_unavailable: bool = False
+    account_label: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +152,7 @@ class ChatGPTAuth:
             flow_state=flow.state if flow else "idle",
             error=flow.error if flow else None,
             credential_unavailable=unavailable,
+            account_label=saved.account_label if saved else None,
         )
 
     async def _token_request(

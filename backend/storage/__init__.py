@@ -2,7 +2,14 @@
 
 from backend.storage.database import Storage
 from backend.storage.models import MetadataPatch, ModelSources
-from backend.storage.records import HarnessRecord, ModelRecord, ProviderRecord, RequestRecord
+from backend.storage.records import (
+    HarnessRecord,
+    ModelRecord,
+    ProviderRecord,
+    RequestPage,
+    RequestRecord,
+    RequestSummary,
+)
 
 __all__ = [
     "HarnessRecord",
@@ -11,5 +18,7 @@ __all__ = [
     "ModelSources",
     "ProviderRecord",
     "RequestRecord",
+    "RequestPage",
+    "RequestSummary",
     "Storage",
 ]
