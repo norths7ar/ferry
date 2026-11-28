@@ -6,7 +6,20 @@ Ferry 是独立项目，不再作为 OpenCodex Lite 分支发展。它围绕作�
 
 ## 当前状态
 
-项目处于设计阶段。仓库目前只有初始文档，尚无可运行程序、安装流程或已验收的协议支持。以下文档描述目标设计，不是已实现功能清单。
+阶段 1 已建立本地 SQLite 配置与记录存储、Windows 当前用户 DPAPI 凭据保护，以及可独立启停的后台服务。当前 HTTP 服务只提供健康检查，尚未实现模型调用、提供商登录、管理业务 API、客户端配置接入或网页。以下目标能力仍需按阶段实现和验收。
+
+## 本地运行
+
+使用项目声明的 Python 3.14 和 uv，在仓库根目录执行 `uv sync --locked` 后运行：
+
+```powershell
+uv run --locked python -m service start --json
+uv run --locked python -m service status
+uv run --locked python -m service restart --json
+uv run --locked python -m service stop --json
+```
+
+默认监听 `127.0.0.1:18083`，数据保存在仓库根 `data/`。运行参数、日志位置及 Service Desk 接入配置见 [服务管理](docs/service-management.md)。当前没有管理网页，健康检查地址为 `http://127.0.0.1:18083/health`。
 
 ## 目标能力
 
