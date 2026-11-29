@@ -21,9 +21,10 @@ def resolve(storage: Storage, requested_model: str) -> tuple[ProviderRecord, Mod
     if provider is None:
         raise ProtocolError("Model provider does not exist", code="provider_not_found", status=404)
     validate_provider(provider)
-    protocol: Protocol | None = next(
-        (item for item in PROTOCOLS if item == provider.protocol), None
+    raw_protocol = (
+        provider.protocol if provider.kind == "chatgpt" else (matched.protocol or provider.protocol)
     )
+    protocol: Protocol | None = next((item for item in PROTOCOLS if item == raw_protocol), None)
     if protocol is None:
         raise ProtocolError("Provider protocol is unsupported")
     return provider, matched, protocol

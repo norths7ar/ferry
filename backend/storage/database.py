@@ -7,11 +7,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from backend.credentials import WindowsCredentialProtector
-from backend.storage.models import Models, record_metadata
+from backend.storage.models import Models
 from backend.storage.records import HarnessRecord, ProviderRecord
-from backend.storage.requests import Requests, utc_timestamp
+from backend.storage.requests import Requests
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 1
 _SCHEMA = (
     """CREATE TABLE providers (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
@@ -25,7 +25,12 @@ _SCHEMA = (
         provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
         native_model_id TEXT NOT NULL, display_name TEXT NOT NULL,
         context_length INTEGER, input_modalities TEXT NOT NULL,
-        reasoning_levels TEXT NOT NULL, visible INTEGER NOT NULL, priority INTEGER NOT NULL)""",
+        reasoning_levels TEXT NOT NULL, visible INTEGER NOT NULL, priority INTEGER NOT NULL,
+        protocol TEXT)""",
+    """CREATE TABLE model_sources (
+        route_id TEXT PRIMARY KEY REFERENCES models(route_id) ON DELETE CASCADE,
+        manual TEXT NOT NULL, discovered TEXT NOT NULL,
+        static TEXT NOT NULL, listed INTEGER)""",
     """CREATE TABLE harness_records (
         id TEXT PRIMARY KEY, client TEXT NOT NULL, config_path TEXT NOT NULL,
         protected_snapshot BLOB NOT NULL, applied_at TEXT NOT NULL)""",
@@ -35,7 +40,10 @@ _SCHEMA = (
         model_id TEXT NOT NULL, status TEXT NOT NULL, duration_ms REAL NOT NULL,
         input_tokens INTEGER, output_tokens INTEGER, reasoning_tokens INTEGER,
         cached_input_tokens INTEGER, error_code TEXT)""",
-    "CREATE INDEX requests_started_at ON requests(started_at)",
+    "CREATE INDEX requests_started_at ON requests(started_at DESC, id DESC)",
+    "CREATE INDEX requests_provider_id_time ON requests(provider_id, started_at DESC, id DESC)",
+    "CREATE INDEX requests_model_id_time ON requests(model_id, started_at DESC, id DESC)",
+    "CREATE INDEX requests_status_time ON requests(status, started_at DESC, id DESC)",
 )
 
 
@@ -195,39 +203,8 @@ class Storage:
             if version == 0:
                 for statement in _SCHEMA:
                     connection.execute(statement)
+                connection.execute("PRAGMA user_version=1")
                 version = 1
-            if version == 1:
-                connection.execute("""CREATE TABLE model_sources (
-                    route_id TEXT PRIMARY KEY REFERENCES models(route_id) ON DELETE CASCADE,
-                    manual TEXT NOT NULL, discovered TEXT NOT NULL,
-                    static TEXT NOT NULL, listed INTEGER)""")
-                # Preserve every v1 value and routing alias as explicitly maintained metadata.
-                for record in Models(connection).list():
-                    connection.execute(
-                        "INSERT INTO model_sources VALUES (?, ?, '{}', '{}', NULL)",
-                        (record.route_id, record_metadata(record).model_dump_json()),
-                    )
-                connection.execute("PRAGMA user_version=2")
-                version = 2
-            if version == 2:
-                for identifier, started_at in connection.execute(
-                    "SELECT id, started_at FROM requests"
-                ).fetchall():
-                    connection.execute(
-                        "UPDATE requests SET started_at=? WHERE id=?",
-                        (utc_timestamp(started_at), identifier),
-                    )
-                connection.execute("DROP INDEX requests_started_at")
-                connection.execute(
-                    "CREATE INDEX requests_started_at ON requests(started_at DESC, id DESC)"
-                )
-                for column in ("provider_id", "model_id", "status"):
-                    connection.execute(
-                        f"CREATE INDEX requests_{column}_time "
-                        f"ON requests({column}, started_at DESC, id DESC)"
-                    )
-                connection.execute("PRAGMA user_version=3")
-                version = 3
             if version != SCHEMA_VERSION:
                 raise RuntimeError("Unsupported database schema version")
             connection.commit()

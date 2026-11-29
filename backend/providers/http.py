@@ -1,4 +1,4 @@
-"""Outbound authentication adapted from OpenCodex (MIT; THIRD_PARTY_NOTICES.md)."""
+"""Outbound HTTP client and provider authentication headers."""
 
 from collections.abc import Mapping
 
@@ -7,7 +7,7 @@ import httpx
 from backend.auth.chatgpt import ChatGPTAuth
 from backend.storage import ProviderRecord, Storage
 
-from .registry import preset, validate_base_url, validate_provider
+from .registry import Protocol, preset, validate_base_url, validate_provider
 
 API_KEY_NAME = "api_key"
 GENERATION_TIMEOUT = httpx.Timeout(connect=10, read=300, write=30, pool=10)
@@ -49,7 +49,14 @@ class OutboundHTTP:
         else:
             self.storage.credentials.delete(provider.id, API_KEY_NAME)
 
-    def _key_headers(self, provider: ProviderRecord, *, discovery: bool) -> dict[str, str]:
+    def _key_headers(
+        self,
+        provider: ProviderRecord,
+        *,
+        discovery: bool,
+        protocol: Protocol | None = None,
+    ) -> dict[str, str]:
+        effective_protocol = protocol or provider.protocol
         protected = self.storage.credentials.get(provider.id, API_KEY_NAME)
         try:
             key = protected.decode("utf-8") if protected else ""
@@ -58,12 +65,12 @@ class OutboundHTTP:
         if not key and preset(provider.kind).authentication != "optional-key":
             raise ProviderRequestError("This provider requires an API key")
         headers: dict[str, str] = {"content-type": "application/json"}
-        if provider.protocol == "anthropic":
+        if effective_protocol == "anthropic":
             headers["anthropic-version"] = "2023-06-01"
         if key:
-            if provider.protocol == "google-genai":
+            if effective_protocol == "google-genai":
                 headers["x-goog-api-key"] = key
-            elif provider.protocol == "anthropic" and not (
+            elif effective_protocol == "anthropic" and not (
                 discovery and provider.kind in {"deepseek", "mimo"}
             ):
                 headers["x-api-key"] = key
@@ -93,6 +100,7 @@ class OutboundHTTP:
         *,
         content: bytes | None = None,
         headers: Mapping[str, str] | None = None,
+        protocol: Protocol | None = None,
     ) -> httpx.Response:
         """Return an owned response; callers must close it on completion or cancellation.
 
@@ -104,7 +112,7 @@ class OutboundHTTP:
 
             raise ProtocolError("Unbound ChatGPT turn state cannot be replayed.")
         return await self._send(
-            provider, method, url, content=content, incoming=headers, stream=True
+            provider, method, url, content=content, incoming=headers, stream=True, protocol=protocol
         )
 
     async def _send(
@@ -118,9 +126,11 @@ class OutboundHTTP:
         discovery: bool = False,
         incoming: Mapping[str, str] | None = None,
         stream: bool = False,
+        protocol: Protocol | None = None,
     ) -> httpx.Response:
         validate_provider(provider)
         validate_base_url(url)
+        effective_protocol = protocol or provider.protocol
         target = httpx.URL(url)
         if params:
             target = target.copy_merge_params(params)
@@ -150,18 +160,18 @@ class OutboundHTTP:
                     "originator": "codex_cli_rs",
                 }
             else:
-                headers = self._key_headers(provider, discovery=discovery)
+                headers = self._key_headers(provider, discovery=discovery, protocol=protocol)
             if subscription:
                 for name in SUBSCRIPTION_HEADERS:
                     if name in source_headers and name != "originator":
                         headers[name] = source_headers[name]
                 headers["accept"] = "text/event-stream" if stream else "application/json"
-            elif provider.protocol == "anthropic":
+            elif effective_protocol == "anthropic":
                 for name in ("anthropic-version", "anthropic-beta"):
                     if name in source_headers:
                         headers[name] = source_headers[name]
             elif (
-                provider.protocol in {"openai-chat", "openai-responses"}
+                effective_protocol in {"openai-chat", "openai-responses"}
                 and "openai-beta" in source_headers
             ):
                 headers["openai-beta"] = source_headers["openai-beta"]

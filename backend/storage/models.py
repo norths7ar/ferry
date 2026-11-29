@@ -6,11 +6,14 @@ import json
 import sqlite3
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal
 from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict
 
 from backend.storage.records import ModelRecord
+
+type ModelProtocol = Literal["openai-chat", "openai-responses", "anthropic", "google-genai"]
 
 
 class MetadataPatch(BaseModel):
@@ -24,6 +27,7 @@ class MetadataPatch(BaseModel):
     reasoning_levels: tuple[str, ...] = ()
     visible: bool = True
     priority: int = 0
+    protocol: ModelProtocol | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,14 +39,17 @@ class ModelSources:
 
 
 def record_metadata(record: ModelRecord) -> MetadataPatch:
-    return MetadataPatch(
-        display_name=record.display_name,
-        context_length=record.context_length,
-        input_modalities=record.input_modalities,
-        reasoning_levels=record.reasoning_levels,
-        visible=record.visible,
-        priority=record.priority,
-    )
+    payload: dict[str, object] = {
+        "display_name": record.display_name,
+        "context_length": record.context_length,
+        "input_modalities": record.input_modalities,
+        "reasoning_levels": record.reasoning_levels,
+        "visible": record.visible,
+        "priority": record.priority,
+    }
+    if record.protocol is not None:
+        payload["protocol"] = record.protocol
+    return MetadataPatch.model_validate(payload)
 
 
 def _merge(previous: MetadataPatch, incoming: MetadataPatch) -> MetadataPatch:
@@ -57,12 +64,15 @@ class Models:
 
     def _write(self, record: ModelRecord) -> None:
         self._db.execute(
-            """INSERT INTO models VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """INSERT INTO models (
+                route_id, provider_id, native_model_id, display_name,
+                context_length, input_modalities, reasoning_levels, visible, priority, protocol
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(route_id) DO UPDATE SET provider_id=excluded.provider_id,
             native_model_id=excluded.native_model_id, display_name=excluded.display_name,
             context_length=excluded.context_length, input_modalities=excluded.input_modalities,
             reasoning_levels=excluded.reasoning_levels, visible=excluded.visible,
-            priority=excluded.priority""",
+            priority=excluded.priority, protocol=excluded.protocol""",
             (
                 record.route_id,
                 record.provider_id,
@@ -73,11 +83,15 @@ class Models:
                 json.dumps(record.reasoning_levels),
                 record.visible,
                 record.priority,
+                record.protocol,
             ),
         )
 
     def list(self, provider_id: str | None = None) -> list[ModelRecord]:
-        sql = "SELECT * FROM models"
+        sql = (
+            "SELECT route_id, provider_id, native_model_id, display_name, context_length, "
+            "input_modalities, reasoning_levels, visible, priority, protocol FROM models"
+        )
         parameters: tuple[str, ...] = ()
         if provider_id is not None:
             sql += " WHERE provider_id=?"
@@ -93,6 +107,7 @@ class Models:
                 tuple(json.loads(row[6])),
                 bool(row[7]),
                 row[8],
+                row[9],
             )
             for row in self._db.execute(sql + " ORDER BY priority DESC, route_id", parameters)
         ]
@@ -146,6 +161,7 @@ class Models:
             merged.reasoning_levels,
             visible,
             merged.priority,
+            merged.protocol,
         )
         self._write(resolved)
         self._store_sources(record.route_id, sources)

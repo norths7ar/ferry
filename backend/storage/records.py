@@ -25,6 +25,7 @@ class ModelRecord:
     reasoning_levels: tuple[str, ...] = ()
     visible: bool = True
     priority: int = 0
+    protocol: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

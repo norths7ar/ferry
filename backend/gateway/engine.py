@@ -115,7 +115,9 @@ class Gateway:
             ],
         }
 
-    def _binding(self, provider: ProviderRecord, model: ModelRecord) -> Binding:
+    def _binding(
+        self, provider: ProviderRecord, model: ModelRecord, upstream_protocol: Protocol
+    ) -> Binding:
         if provider.kind == "chatgpt":
             status = self.outbound.chatgpt.status(provider.id)
             identity = status.account_id or "signed-out"
@@ -125,7 +127,7 @@ class Gateway:
         return Binding(
             provider.id,
             model.native_model_id,
-            provider.protocol + "\0" + provider.base_url,
+            upstream_protocol + "\0" + provider.base_url,
             identity,
         )
 
@@ -159,7 +161,7 @@ class Gateway:
         if "stream" in body and not isinstance(body["stream"], bool):
             raise ProtocolError("stream must be a boolean", code="invalid_request")
         provider, model, upstream_protocol = resolve(self.storage, requested)
-        binding = self._binding(provider, model)
+        binding = self._binding(provider, model, upstream_protocol)
         expanded = (
             self.history.expand(body, binding) if protocol == "openai-responses" else deepcopy(body)
         )
@@ -195,7 +197,9 @@ class Gateway:
         if provider.kind == "chatgpt":
             outgoing = subscription_body(outgoing)
         upstream_stream = stream or provider.kind == "chatgpt"
-        address = generation_endpoint(provider, model.native_model_id, stream=upstream_stream)
+        address = generation_endpoint(
+            provider, model.native_model_id, stream=upstream_stream, protocol=upstream_protocol
+        )
         request_id = "req_" + uuid4().hex
         response_id = "resp_" + uuid4().hex
         started = time.monotonic()
@@ -226,7 +230,7 @@ class Gateway:
         def remember(value: JsonObject, result: ResponseIR | None = None) -> None:
             if (
                 self.storage.providers.get(provider.id) != provider
-                or self._binding(provider, model) != binding
+                or self._binding(provider, model, upstream_protocol) != binding
             ):
                 return
             if result is not None:
@@ -240,7 +244,12 @@ class Gateway:
 
         try:
             upstream = await self.outbound.open_stream(
-                provider, "POST", address, content=json_bytes(outgoing), headers=headers
+                provider,
+                "POST",
+                address,
+                content=json_bytes(outgoing),
+                headers=headers,
+                protocol=upstream_protocol,
             )
             if not 200 <= upstream.status_code < 300:
                 raw = await upstream.aread()

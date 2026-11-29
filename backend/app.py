@@ -19,6 +19,7 @@ from backend.catalog import ModelCatalog
 from backend.config import RuntimeConfig, load_runtime_config
 from backend.frontend import mount_frontend
 from backend.gateway import Gateway, build_router
+from backend.models_dev import ModelsDevCache
 from backend.providers import ModelDiscovery, OutboundHTTP
 from backend.storage import Storage
 
@@ -48,7 +49,8 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
                 outbound = OutboundHTTP(client, storage, chatgpt)
                 application.state.outbound = outbound
                 discovery = ModelDiscovery(outbound)
-                application.state.catalog = ModelCatalog(storage, discovery)
+                models_dev = ModelsDevCache(runtime_config.data_dir, client)
+                application.state.catalog = ModelCatalog(storage, discovery, models_dev)
                 gateway = Gateway(storage, outbound)
                 resources.callback(gateway.close)
                 application.state.gateway = gateway

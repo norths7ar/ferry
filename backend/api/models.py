@@ -6,12 +6,19 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import Field
 
+from backend.providers.registry import Protocol
 from backend.storage import MetadataPatch, ModelRecord, Storage
 
 from .common import ERROR_RESPONSES, APIError, APIModel, ManagementRoute, get_storage
 
 type MetadataField = Literal[
-    "display_name", "context_length", "input_modalities", "reasoning_levels", "visible", "priority"
+    "display_name",
+    "context_length",
+    "input_modalities",
+    "reasoning_levels",
+    "visible",
+    "priority",
+    "protocol",
 ]
 type NonemptyString = Annotated[str, Field(min_length=1)]
 
@@ -21,6 +28,7 @@ class MetadataInput(MetadataPatch):
     context_length: Annotated[int, Field(gt=0)] | None = None
     input_modalities: tuple[NonemptyString, ...] = ("text",)
     reasoning_levels: tuple[NonemptyString, ...] = ()
+    protocol: Protocol | None = None
 
 
 class SourceView(APIModel):
@@ -40,6 +48,7 @@ class ModelView(APIModel):
     reasoning_levels: tuple[str, ...]
     visible: bool
     priority: int
+    protocol: Protocol | None = None
     sources: SourceView
 
 
