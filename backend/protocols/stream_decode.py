@@ -1,7 +1,6 @@
 """Four upstream streams into one incremental event representation.
 
-Adapted behavior from OpenCodex streaming decoders and Inkwell Google SSE;
-see THIRD_PARTY_NOTICES.md. This decoder is never required for native forwarding.
+This decoder is never required for native forwarding.
 """
 
 import json

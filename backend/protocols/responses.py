@@ -1,7 +1,4 @@
-"""Non-streaming response adapters using the shared response IR.
-
-Wire layouts reference OpenCodex and Inkwell; see THIRD_PARTY_NOTICES.md.
-"""
+"""Non-streaming response adapters using the shared response IR."""
 
 from __future__ import annotations
 

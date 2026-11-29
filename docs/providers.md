@@ -53,9 +53,11 @@ lifespan 创建共享标准 `httpx.AsyncClient(timeout=30, follow_redirects=Fals
 - ChatGPT 请求 `/models?client_version=...`，读取 `models` 的 slug/display_name，过滤 `supported_in_api: false` 和 `visibility: "hide"`，提取实际报告的上下文、输入模态及 reasoning 档位。
 - Google 按 `nextPageToken`/`pageToken` 分页，剥离 `models/` 前缀，只保留支持 `generateContent` 的模型，使用 `inputTokenLimit` 作为输入上下文元数据。不从单个 thinking 布尔值推测 reasoning 档位。[Google 模型资源文档](https://aistudio.google.com/api-reference/models)说明了这些字段。
 
-错误响应、非法目录与不前进的分页会报告失败，不以空目录冒充成功。`ModelCatalog(storage, discovery).refresh(provider_id)` 等全部分页成功后才原子保存到 `Storage.models`，同一提供商的刷新串行执行。
+错误响应、非法目录与不前进的分页会报告失败，不以空目录冒充成功。`ModelCatalog(storage, discovery, models_dev).refresh(provider_id)` 等全部分页成功后才原子保存到 `Storage.models`，同一提供商的刷新串行执行。
 
-schema v2 的 `model_sources` 表分别保存手动、发现和静态元数据，最终 `models` 表保存合并结果。字段优先级为 **手动 > 发现 > 静态 > 默认**；上游省略某字段不清除已保存的值。元数据只用于路由目录与能力展示，不覆盖生成参数。
+刷新目录时，`ModelsDevCache` 会加载并按 14 天过期策略尽力更新 `data/models-dev-cache.json`（来源于 `https://models.dev/api.json`；拉取失败时优雅回退，不阻断上游目录发现）。匹配结果作为低优基线与上游发现字段合并后写入 `discovered` 层（不污染用户手工维护的 `static` 层，确保上游下架的模型仍会自动隐藏）：同提供商直接匹配时补充显示名、上下文长度、输入模态及单模型级 `provider.npm` 协议映射（用于 OpenCode Zen / Go 等多协议聚合连接）；跨提供商回退仅在无歧义时补充上下文或模态，绝不推断协议；不接管 `max_output_tokens`。
+
+`model_sources` 表分别保存手动、发现和静态元数据，最终 `models` 表保存合并结果（含可选单模型 `protocol` 覆盖列）。字段优先级为 **手动 > 上游发现 > models.dev 补全 / 静态 > 默认**；上游省略某字段不清除已保存的值。元数据只用于路由目录、单模型协议选择与能力展示，不覆盖生成参数。
 
 内部维护接口：
 
@@ -78,4 +80,4 @@ storage.models.clear_overrides(route_id, fields=("reasoning_levels",))
 
 使用隔离 SQLite/DPAPI 和 MockTransport 验证预设及变体、四类发现、分页、过滤、合法 query 保留、Google 请求头认证、无 Key 本地端点、禁用重定向、Fake-IP/私网地址通过校验、订阅 401 与并发刷新。另验证浏览器 PKCE/回环回调/手动兜底、设备授权、取消与登出、终态和临时刷新失败，以及 schema v1→v2、元数据来源合并和事务回滚。
 
-这些验证没有使用真实 ChatGPT 账号或真实 API Key，未验收实际提供商在线授权、模型目录返回内容或 Clash TUN 网络连接；不将 MockTransport 通过视为真实上游验收。复用部分的许可证见 [第三方声明](../THIRD_PARTY_NOTICES.md)。
+这些验证没有使用真实 ChatGPT 账号或真实 API Key，未验收实际提供商在线授权、模型目录返回内容或 Clash TUN 网络连接；不将 MockTransport 通过视为真实上游验收。

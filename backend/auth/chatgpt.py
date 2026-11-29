@@ -1,7 +1,6 @@
 """Independent single-account ChatGPT OAuth and refresh lifecycle.
 
-Protocol details adapted from OpenCodex auth/chatgpt.py, MIT;
-see THIRD_PARTY_NOTICES.md. Ferry owns all credentials and callback state.
+Ferry owns all credentials and callback state.
 """
 
 from __future__ import annotations

@@ -1,7 +1,6 @@
 """Codex-specific reversible TOML fields and a private generated model catalog.
 
-Wire conventions reference OpenCodex (MIT; THIRD_PARTY_NOTICES.md) and the
-official Codex config schema. No native auth or model-cache file is inspected.
+Follows the official Codex config schema. No native auth or model-cache file is inspected.
 """
 
 from __future__ import annotations

@@ -1,7 +1,6 @@
 """Strict request adapters into and out of the common conversation IR.
 
-Protocol layouts reference OpenCodex protocols and Inkwell llm adapters;
-see THIRD_PARTY_NOTICES.md. No pairwise conversion or generation policy lives here.
+No pairwise conversion or generation policy lives here.
 """
 
 from __future__ import annotations

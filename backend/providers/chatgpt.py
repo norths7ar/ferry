@@ -1,7 +1,7 @@
-"""Required subscription wire compatibility, adapted from OpenCodex (MIT; root notices).
+"""Required ChatGPT subscription wire compatibility.
 
-Unlike the reference policy, explicit unsupported generation intent is rejected,
-never silently removed. The gateway handles local continuation before this boundary.
+Explicit unsupported generation intent is rejected, never silently removed.
+The gateway handles local continuation before this boundary.
 """
 
 from copy import deepcopy

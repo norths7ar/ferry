@@ -62,7 +62,9 @@ FastAPI lifespan 在启动时打开存储并建立共享出站 HTTP 客户端和
 
 ## 管理网页与同源托管
 
-`frontend/src/` 按 API 客户端、共享组件和页面划分职责。应用外壳提供概览、提供商、模型目录、客户端接入及用量与错误导航；Radix Themes 统一表单、表格、弹窗和视觉样式，Lucide 统一图标。React Query 管理服务端状态、轮询和写入后的缓存刷新；React Router 提供独立页面 URL。API Key 与手动 OAuth 回调只作为写入表单内容使用，不存入浏览器持久化存储。Harness 预览与应用绑定同一组目标、选项和 revision，用户修改输入后必须重新预览。
+`frontend/src/` 按 API 客户端、共享组件和页面划分职责。应用外壳采用顶部三页导航：首页集中管理提供商与模型，另设客户端接入、用量与错误页面。顶部通过 `/health` 轮询展示服务状态，并提供浅色与深色切换；主题选择保存在浏览器本地。页面路径与开发命令见 [前端开发](frontend.md)。
+
+提供商与模型页面把连接、认证和所属模型目录放在同一工作区，ChatGPT 订阅与其他提供商同级呈现；添加订阅时直接发起授权，由后端自动建立连接。Radix Themes 与共享 UI 组件统一表单、表格和弹窗，Lucide 提供通用图标。React Query 管理服务端状态、轮询和写入后的缓存刷新；React Router 管理页面导航。API Key 与手动 OAuth 回调只作为写入表单内容使用，不存入浏览器持久化存储。Harness 预览与应用绑定同一组目标、选项和 revision，用户修改输入后必须重新预览。
 
 工具链继承全局 `machine-rebuild` 基线：Node 26.13.1、pnpm 12.21.0、ESLint 10.15.0、Prettier 3.10.1，并复制适配共享 ESLint/Prettier 配置。TypeScript + React + Vite、Radix Themes、Lucide、React Router、React Query 和 openapi-typescript 是 Ferry 本项目选择，分别服务于类型化页面开发、共享交互与样式、统一图标、页面导航、远端状态管理及后端契约复用。依赖和锁文件由 `frontend/package.json`、`pnpm-lock.yaml` 管理，开发与生成命令见 [前端开发](frontend.md)。
 

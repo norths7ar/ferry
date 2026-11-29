@@ -1,7 +1,4 @@
-"""Incremental SSE framing, independent of HTTP chunk and UTF-8 boundaries.
-
-Framing behavior informed by OpenCodex protocols/sse.py (MIT; THIRD_PARTY_NOTICES.md).
-"""
+"""Incremental SSE framing, independent of HTTP chunk and UTF-8 boundaries."""
 
 import codecs
 import json

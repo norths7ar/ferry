@@ -11,7 +11,7 @@
 | Anthropic Messages | `/v1/messages`、`/messages` | `messages` |
 | Google GenAI | 无入站入口 | `models/{model}:generateContent`、`models/{model}:streamGenerateContent?alt=sse` |
 
-`GET /v1/models`（也支持 `/models`）输出 OpenAI 风格模型列表，ID 为可见模型的 `route_id`。生成请求先精确匹配 `route_id`，再匹配唯一的 `native_model_id`；不存在返回 404，同名歧义返回 400。隐藏模型不展示，但仍可显式调用。没有自动换模型或失败 fallback。
+`GET /v1/models`（也支持 `/models`）输出 OpenAI 风格模型列表，ID 为可见模型的 `route_id`。生成请求先精确匹配 `route_id`，再匹配唯一的 `native_model_id`；不存在返回 404，同名歧义返回 400。隐藏模型不展示，但仍可显式调用。没有自动换模型或失败 fallback。每个非 ChatGPT 模型可显式覆盖出站 `protocol`（默认继承所属提供商协议），路由、出站路径拼接、鉴权头和续聊绑定均按模型的有效出站协议生效。
 
 | 入站 \ 上游 | Chat | Responses | Anthropic | Google GenAI |
 | --- | --- | --- | --- | --- |

@@ -1,7 +1,6 @@
 """DSH's independently owned Ferry provider fragment.
 
-YAML layout and boundary-comment handling adapted from OpenCodex (MIT;
-THIRD_PARTY_NOTICES.md). Restore is fragment-based, not a whole-file rollback.
+Restore is fragment-based, not a whole-file rollback.
 """
 
 from __future__ import annotations

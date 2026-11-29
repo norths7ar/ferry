@@ -1,4 +1,4 @@
-"""Provider destinations adapted from OpenCodex (MIT; THIRD_PARTY_NOTICES.md)."""
+"""Built-in provider presets, destinations, and protocol validation."""
 
 from dataclasses import dataclass
 from typing import Literal

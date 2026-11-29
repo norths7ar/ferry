@@ -1,4 +1,4 @@
-"""Model discovery adapted from OpenCodex (MIT; THIRD_PARTY_NOTICES.md)."""
+"""Upstream model discovery across supported provider protocols."""
 
 from dataclasses import dataclass
 

@@ -1,7 +1,4 @@
-"""ChatGPT token validation and safe errors.
-
-Adapted from OpenCodex auth/tokens.py, MIT; see THIRD_PARTY_NOTICES.md.
-"""
+"""ChatGPT token validation and safe errors."""
 
 from __future__ import annotations
 

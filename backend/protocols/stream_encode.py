@@ -1,8 +1,4 @@
-"""One IR event encoder per inbound wire, never per protocol pair.
-
-Event ordering follows OpenCodex protocols/stream_encode.py (MIT;
-THIRD_PARTY_NOTICES.md), without its generation policies or hidden defaults.
-"""
+"""One IR event encoder per inbound wire, never per protocol pair."""
 
 import json
 import time
