@@ -71,7 +71,8 @@ type MetadataField =
   | "input_modalities"
   | "reasoning_levels"
   | "visible"
-  | "priority";
+  | "priority"
+  | "protocol";
 
 const protocols: Record<Protocol, string> = {
   "openai-chat": "OpenAI Chat Completions",
@@ -752,6 +753,13 @@ export function ProvidersPage() {
                                   {formatContext(model.context_length)}
                                 </Text>
                               </Tooltip>
+                              {model.protocol && model.protocol !== activeProvider.protocol && (
+                                <Tooltip content="单模型出站协议覆盖">
+                                  <Badge size="1" color="amber" variant="soft">
+                                    {protocols[model.protocol]}
+                                  </Badge>
+                                </Tooltip>
+                              )}
                               {model.input_modalities.includes("image") && (
                                 <Badge size="1" color="gray" variant="soft">
                                   <ImageIcon size={11} />
@@ -857,9 +865,9 @@ export function ProvidersPage() {
         <KeyEditor
           provider={keyTarget}
           onClose={() => setKeyTarget(null)}
-          onSaved={async () => {
+          onSaved={async (savedMessage) => {
             setKeyTarget(null);
-            setNotice("API Key 已更新。");
+            setNotice(savedMessage);
             await invalidate();
           }}
         />
@@ -869,6 +877,8 @@ export function ProvidersPage() {
         <ModelEditor
           model={editingModel === "new" ? null : editingModel}
           providerId={activeProvider.id}
+          providerKind={activeProvider.kind}
+          providerProtocol={activeProvider.protocol}
           onClose={() => setEditingModel(null)}
           onSaved={async () => {
             setEditingModel(null);
@@ -1033,7 +1043,22 @@ function ProviderEditor({
           method: "PUT",
           body: { api_key: trimmedKey } satisfies components["schemas"]["APIKeyInput"],
         });
-        return { message: `已添加「${created.name}」并保存 API Key。`, id: created.id };
+        try {
+          const refreshed = await api<Model[]>(
+            `/api/providers/${encodeURIComponent(created.id)}/models/refresh`,
+            { method: "POST" },
+          );
+          return {
+            message: `已添加「${created.name}」并验证连通，发现 ${refreshed.length} 个模型。`,
+            id: created.id,
+          };
+        } catch (err) {
+          const detail = err instanceof Error ? err.message : "无法连接上游";
+          return {
+            message: `已添加「${created.name}」并保存 Key，但连通性验证失败：${detail}`,
+            id: created.id,
+          };
+        }
       }
       return { message: `已添加「${created.name}」。`, id: created.id };
     },
@@ -1305,7 +1330,7 @@ function KeyEditor({
 }: {
   provider: Provider;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (message: string) => Promise<void>;
 }) {
   const [key, setKey] = useState("");
   const save = useMutation({
@@ -1316,8 +1341,18 @@ function KeyEditor({
         method: "PUT",
         body: { api_key: value } satisfies components["schemas"]["APIKeyInput"],
       });
+      try {
+        const refreshed = await api<Model[]>(
+          `/api/providers/${encodeURIComponent(provider.id)}/models/refresh`,
+          { method: "POST" },
+        );
+        return `API Key 已保存并验证，发现 ${refreshed.length} 个模型。`;
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : "无法连接上游";
+        return `API Key 已保存，但连通性验证失败：${detail}`;
+      }
     },
-    onSuccess: onSaved,
+    onSuccess: (message) => onSaved(message),
   });
 
   return (
@@ -1360,7 +1395,7 @@ function KeyEditor({
                 className="btn-primary"
                 disabled={save.isPending || !key.trim()}
               >
-                {save.isPending ? "保存中…" : "保存"}
+                {save.isPending ? "保存并验证中…" : "保存并验证"}
               </button>
             </Flex>
           </Flex>
@@ -1373,17 +1408,22 @@ function KeyEditor({
 function ModelEditor({
   model,
   providerId,
+  providerKind,
+  providerProtocol,
   onClose,
   onSaved,
 }: {
   model: Model | null;
   providerId: string;
+  providerKind: Provider["kind"];
+  providerProtocol: Protocol;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [nativeId, setNativeId] = useState(model?.native_model_id ?? "");
   const [displayName, setDisplayName] = useState(model?.display_name ?? "");
   const [context, setContext] = useState(model?.context_length?.toString() ?? "");
+  const [protocolOverride, setProtocolOverride] = useState<Protocol | "">(model?.protocol ?? "");
   const [modalities, setModalities] = useState<string[]>(
     model ? [...model.input_modalities] : ["text"],
   );
@@ -1411,6 +1451,7 @@ function ModelEditor({
       if (!model || dirty.has("display_name")) metadata.display_name = displayName.trim() || null;
       if (!model || dirty.has("context_length"))
         metadata.context_length = context.trim() ? Number(context) : null;
+      if (!model || dirty.has("protocol")) metadata.protocol = protocolOverride || null;
       if (!model || dirty.has("input_modalities"))
         metadata.input_modalities = modalities.length ? modalities : ["text"];
       if (!model || dirty.has("reasoning_levels")) metadata.reasoning_levels = reasoning;
@@ -1510,6 +1551,37 @@ function ModelEditor({
                 />
               </Field>
             </Grid>
+
+            {providerKind !== "chatgpt" && (
+              <Field label="出站协议覆盖" hint="默认继承提供商协议，多协议聚合接口可按模型指定">
+                <Select.Root
+                  value={protocolOverride || "__inherit__"}
+                  onValueChange={(value) => {
+                    if (value === "__inherit__") {
+                      setProtocolOverride("");
+                      markDirty("protocol");
+                    } else if (isProtocol(value)) {
+                      setProtocolOverride(value);
+                      markDirty("protocol");
+                    }
+                  }}
+                >
+                  <Select.Trigger aria-label="出站协议覆盖" />
+                  <Select.Content position="popper">
+                    <Select.Item value="__inherit__">
+                      继承提供商（{protocols[providerProtocol]}）
+                    </Select.Item>
+                    {Object.keys(protocols)
+                      .filter(isProtocol)
+                      .map((value) => (
+                        <Select.Item key={value} value={value}>
+                          {protocols[value]}
+                        </Select.Item>
+                      ))}
+                  </Select.Content>
+                </Select.Root>
+              </Field>
+            )}
 
             <Field label="输入模态">
               <div className="chip-group">

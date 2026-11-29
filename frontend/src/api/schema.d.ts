@@ -717,7 +717,8 @@ export interface components {
       | "input_modalities"
       | "reasoning_levels"
       | "visible"
-      | "priority";
+      | "priority"
+      | "protocol";
     /** MetadataInput */
     MetadataInput: {
       /** Context Length */
@@ -736,6 +737,7 @@ export interface components {
        * @default 0
        */
       priority?: number;
+      protocol?: components["schemas"]["Protocol"] | null;
       /**
        * Reasoning Levels
        * @default []
@@ -768,6 +770,7 @@ export interface components {
        * @default 0
        */
       priority?: number;
+      protocol?: components["schemas"]["ModelProtocol"] | null;
       /**
        * Reasoning Levels
        * @default []
@@ -779,6 +782,8 @@ export interface components {
        */
       visible?: boolean;
     };
+    /** @enum {string} */
+    ModelProtocol: "openai-chat" | "openai-responses" | "anthropic" | "google-genai";
     /** ModelView */
     ModelView: {
       /** Context Length */
@@ -791,6 +796,7 @@ export interface components {
       native_model_id: string;
       /** Priority */
       priority: number;
+      protocol?: components["schemas"]["Protocol"] | null;
       /** Provider Id */
       provider_id: string;
       /** Reasoning Levels */
