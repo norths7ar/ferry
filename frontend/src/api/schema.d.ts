@@ -367,7 +367,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /** Get Api Key */
+    get: operations["get_api_key_api_providers__provider_id__api_key_get"];
     /** Set Api Key */
     put: operations["set_api_key_api_providers__provider_id__api_key_put"];
     post?: never;
@@ -441,6 +442,13 @@ export interface components {
        */
       api_key: string;
     };
+    /** APIKeyView */
+    APIKeyView: {
+      /** Configured */
+      configured: boolean;
+      /** Preview */
+      preview: string | null;
+    };
     /** CallbackRequest */
     CallbackRequest: {
       /**
@@ -509,10 +517,11 @@ export interface components {
     };
     /** CodexOptions */
     CodexOptions: {
+      /** @description Omit to preserve the current setting; null restores the pre-Ferry setting */
       default_subagent_model?: components["schemas"]["Nonempty"] | null;
       model: components["schemas"]["Nonempty"];
       /** Roles */
-      roles?: components["schemas"]["RoleProjection"][];
+      roles?: components["schemas"]["RoleProjection"][] | null;
     };
     /** CodexPreviewInput */
     CodexPreviewInput: {
@@ -653,6 +662,8 @@ export interface components {
       configured: boolean;
       /** Conflict */
       conflict: boolean;
+      /** Default Subagent Model */
+      default_subagent_model?: string | null;
       /** Detail */
       detail?: string | null;
       /** Drift */
@@ -661,6 +672,8 @@ export interface components {
       gateway_ready: boolean;
       /** Managed */
       managed: boolean;
+      /** Model */
+      model?: string | null;
       /** Recoverable */
       recoverable: boolean;
       /** Target */
@@ -3496,6 +3509,109 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ProviderView"];
+        };
+      };
+      /** @description Invalid operation */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Provider authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Cross-origin management write rejected */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflicting operation */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation failed; values are never echoed */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Internal operation failed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Upstream operation failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_api_key_api_providers__provider_id__api_key_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        provider_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["APIKeyView"];
         };
       };
       /** @description Invalid operation */

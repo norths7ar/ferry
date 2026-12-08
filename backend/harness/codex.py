@@ -38,12 +38,15 @@ class RoleProjection(BaseModel):
 class CodexOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: Nonempty
-    default_subagent_model: Nonempty | None = None
-    roles: list[RoleProjection] = Field(default_factory=list)
+    default_subagent_model: Nonempty | None = Field(
+        default=None,
+        description="Omit to preserve the current setting; null restores the pre-Ferry setting",
+    )
+    roles: list[RoleProjection] | None = None
 
     @model_validator(mode="after")
     def unique_roles(self) -> CodexOptions:
-        names = [role.name.casefold() for role in self.roles]
+        names = [role.name.casefold() for role in self.roles or []]
         if len(set(names)) != len(names):
             raise ValueError("Role names must be unique")
         reserved = {
@@ -55,7 +58,7 @@ class CodexOptions(BaseModel):
             "max_concurrent_threads_per_session",
             "interrupt_message",
         }
-        if any(role.name in reserved for role in self.roles):
+        if any(role.name in reserved for role in self.roles or []):
             raise ValueError("Role name is reserved by Codex")
         return self
 
@@ -161,15 +164,22 @@ def _render(document: TOMLDocument, source: str | None) -> str:
     return result
 
 
-def inspect_target(target: Path) -> tuple[str, bool]:
+def inspect_target(target: Path) -> tuple[str, bool, str | None, str | None]:
     path = target / "config.toml"
     document = _parse(read_text(path), path)
     configured = _get(document, "model_provider") == (True, "ferry")
-    for field in ROOT_FIELDS:
+    for field in (*ROOT_FIELDS, "agents.default_subagent_model"):
         present, value = _get(document, field)
         if present and not isinstance(value, str):
             raise HarnessError("invalid_config", "Codex routing fields must be strings.", path)
-    return str(path), configured
+    model = _get(document, "model")[1]
+    subagent_model = _get(document, "agents.default_subagent_model")[1]
+    return (
+        str(path),
+        configured,
+        model if isinstance(model, str) else None,
+        subagent_model if isinstance(subagent_model, str) else None,
+    )
 
 
 def inspect_conflict(target: Path) -> None:
@@ -263,11 +273,16 @@ def prepare_apply(
     base_url: str,
     snapshot: Snapshot | None,
 ) -> list[FileChange]:
+    subagent_selected = "default_subagent_model" in options.model_fields_set
     available = {model.route_id for model in catalog_models(models)}
     requested = [
         options.model,
-        *([options.default_subagent_model] if options.default_subagent_model else []),
-        *(role.model for role in options.roles),
+        *(
+            [options.default_subagent_model]
+            if subagent_selected and options.default_subagent_model
+            else []
+        ),
+        *(role.model for role in options.roles or []),
     ]
     if any(model not in available for model in requested):
         raise HarnessError(
@@ -315,8 +330,26 @@ def prepare_apply(
         "model_providers.ferry.wire_api": "responses",
         "model_providers.ferry.requires_openai_auth": False,
     }
-    if options.default_subagent_model:
+    if subagent_selected and options.default_subagent_model:
         desired["agents.default_subagent_model"] = options.default_subagent_model
+    elif not subagent_selected and record and "agents.default_subagent_model" in record.owned:
+        desired["agents.default_subagent_model"] = _get(document, "agents.default_subagent_model")[
+            1
+        ]
+    if options.roles is None and record:
+        # A client that does not edit roles must not release their ownership.
+        for field in record.owned:
+            parts = field.split(".")
+            if (
+                len(parts) == 3
+                and parts[0] == "agents"
+                and parts[2]
+                in {
+                    "config_file",
+                    "description",
+                }
+            ):
+                desired[field] = _get(document, field)[1]
     files = [
         _exclusive(
             target / CATALOG,
@@ -333,7 +366,7 @@ def prepare_apply(
             ],
         )
     ]
-    for role in options.roles:
+    for role in options.roles or []:
         role_field = f"agents.{role.name}"
         owned = record.owned if record else []
         if _get(document, role_field)[0] and role_field + ".config_file" not in owned:
@@ -391,7 +424,12 @@ def prepare_apply(
     for previous_path, previous in snapshot.files.items() if snapshot else []:
         if previous_path not in planned:
             files.append(
-                _exclusive(Path(previous_path), previous.original, previous, "removed_role")
+                _exclusive(
+                    Path(previous_path),
+                    previous.applied if options.roles is None else previous.original,
+                    previous,
+                    "preserved_role" if options.roles is None else "removed_role",
+                )
             )
     return files
 

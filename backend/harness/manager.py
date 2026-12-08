@@ -38,6 +38,8 @@ class HarnessStatus(BaseModel):
     conflict: bool
     code: str | None = None
     detail: str | None = None
+    model: str | None = None
+    default_subagent_model: str | None = None
     gateway_ready: bool
 
 
@@ -187,9 +189,13 @@ class HarnessManager:
         config_path = str(target / ("config.toml" if client == "codex" else "settings.yaml"))
         code = detail = None
         recoverable = False
+        model = subagent_model = None
         try:
             snapshot = self._load(client, target)
-            config_path, configured = (codex if client == "codex" else dsh).inspect_target(target)
+            if client == "codex":
+                config_path, configured, model, subagent_model = codex.inspect_target(target)
+            else:
+                config_path, configured = dsh.inspect_target(target)
             if snapshot is not None:
                 self._restore_plan(client, target, snapshot)
                 recoverable = True
@@ -229,6 +235,8 @@ class HarnessManager:
             conflict=code is not None,
             code=code,
             detail=detail,
+            model=model,
+            default_subagent_model=subagent_model,
             gateway_ready=self.gateway_ready,
         )
 

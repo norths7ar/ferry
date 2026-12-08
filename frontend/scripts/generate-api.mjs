@@ -25,6 +25,9 @@ const types = astToString(
 );
 await writeFile(
   output,
-  await format(types, { ...(await resolveConfig(root)), parser: "typescript" }),
+  await format(types, {
+    ...(await resolveConfig(fileURLToPath(output))),
+    filepath: fileURLToPath(output),
+  }),
 );
 process.stdout.write("Generated src/api/schema.d.ts from offline management OpenAPI.\n");

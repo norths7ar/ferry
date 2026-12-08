@@ -10,7 +10,7 @@
 
 | 方法与路径 | 请求要点 | 返回 |
 | --- | --- | --- |
-| `GET /api/harness/codex`、`GET /api/harness/dsh` | query `target_dir` 可选 | 配置路径、configured、managed、recoverable、drift、conflict、原因、gateway_ready |
+| `GET /api/harness/codex`、`GET /api/harness/dsh` | query `target_dir` 可选 | 配置路径、configured、managed、recoverable、drift、conflict、原因、gateway_ready，以及 Codex 当前根配置的 model / default_subagent_model |
 | `POST /api/harness/codex/preview` | target_dir、operation（apply/restore）、apply 时的 options | revision 与逐文件摘要 |
 | `POST /api/harness/dsh/preview` | target_dir、operation（默认 apply） | revision 与逐文件摘要 |
 | `POST /api/harness/codex/apply` | target_dir、options、可选 revision | changed 与最终状态 |
@@ -23,7 +23,11 @@
 
 ## Codex 所有权
 
-Codex 的 options 要求显式选择 `model`，值为可见、文本兼容的 Ferry `route_id`。可另行选择 `default_subagent_model` 和 `roles: [{name, model, description}]`；候选展示、默认 subagent 模型和角色配置相互独立，不自动选取最高优先级候选作为默认，也不自动启用或改变用户的 Agent 并发/深度开关。
+Codex 的 options 要求显式选择 `model`，值为可见、文本兼容的 Ferry `route_id`。可另行选择 `default_subagent_model` 和 `roles: [{name, model, description}]`；候选展示、默认 subagent 模型和角色配置相互独立，不自动选取最高优先级候选作为默认，也不自动启用或改变用户的 Agent 并发/深度开关。网页只提供主模型和默认子代理模型选择，不再创建命名角色。API 省略 `roles` 或传入 `null` 时保留已有 Ferry 角色字段、生成文件及恢复记录；显式传入列表时更新角色集合，`[]` 撤销已有 Ferry 角色投影。非 Ferry 角色始终不被接管。
+
+状态接口仅额外返回 Codex 根配置中的 `model` 和 `agents.default_subagent_model` 字符串，缺失时为 `null`，不返回其他配置内容或凭据。它们用于展示当前选择，不代表客户端 profile 覆盖后的有效配置，也不表示模型仍在 Ferry 目录中。DeepSeek Harness 的这两个状态字段为 `null`。
+
+`default_subagent_model` 省略时保留当前值及其既有归属，不接管客户端原有设置，也不重新校验未编辑的值是否存在于 Ferry 目录。显式模型字符串才会校验并托管该字段；显式 `null` 撤销 Ferry 对该字段的投影并恢复客户端原设置。网页未修改默认子代理选择时省略该字段，选择“使用客户端原设置”时发送 `null`。
 
 托管内容包括：
 

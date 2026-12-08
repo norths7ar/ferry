@@ -1,4 +1,4 @@
-"""Public provider configuration and key-presence DTOs, never credential payloads."""
+"""Public provider configuration and masked key previews, never full credentials."""
 
 from __future__ import annotations
 
@@ -145,6 +145,11 @@ class APIKeyInput(APIModel):
     api_key: SecretStr = Field(min_length=1, json_schema_extra={"writeOnly": True})
 
 
+class APIKeyView(APIModel):
+    configured: bool
+    preview: str | None
+
+
 class DestinationView(APIModel):
     id: str
     name: str
@@ -288,6 +293,20 @@ async def delete_provider(request: Request, provider_id: str) -> Response:
         await get_auth(request).logout(provider_id)
     storage.providers.delete(provider_id)
     return Response(status_code=204)
+
+
+@router.get("/{provider_id}/api-key", response_model=APIKeyView, status_code=200)
+async def get_api_key(request: Request, provider_id: str) -> APIKeyView:
+    storage = get_storage(request)
+    require_provider(storage, provider_id)
+    value = storage.credentials.get(provider_id, API_KEY_NAME)
+    if value is None:
+        return APIKeyView(configured=False, preview=None)
+
+    key = value.decode("utf-8")
+    mask = "••••••••"
+    preview = f"{key[:4]}{mask}{key[-4:]}" if len(key) >= 16 else mask
+    return APIKeyView(configured=True, preview=preview)
 
 
 @router.put("/{provider_id}/api-key", response_model=ProviderView, status_code=200)

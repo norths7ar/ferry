@@ -13,6 +13,7 @@
 | `GET /api/providers/{provider_id}` | 连接详情与 `has_api_key` | 200 |
 | `PATCH /api/providers/{provider_id}` | 修改名称、协议或地址；ID 与 kind 不可变 | 200 |
 | `DELETE /api/providers/{provider_id}` | 删除连接及其模型、凭据；允许删除最后一个 | 204 |
+| `GET /api/providers/{provider_id}/api-key` | 读取 API Key 遮罩预览 | 200 |
 | `PUT /api/providers/{provider_id}/api-key` | 单独设置 API Key | 200 |
 | `DELETE /api/providers/{provider_id}/api-key` | 清除 API Key | 200 |
 | `POST /api/providers/{provider_id}/models/refresh` | 发现并合并该提供商目录，返回模型与来源 | 200 |
@@ -35,7 +36,9 @@ Harness 另提供 `GET /api/harness/codex`、`GET /api/harness/dsh`，以及各�
 
 ## 凭据与授权流程
 
-提供商 DTO 只返回 `has_api_key`，不解密 API Key 来判断存在性。设置密钥的请求字段为 `api_key`，明文进入现有 DPAPI 存储后不返回。管理配置拒绝 URL userinfo 和常见凭据 query 参数；普通 query 参数保留。旧配置公开展示时会移除 URL userinfo、敏感 query 和 fragment。凭据应通过专用入口设置，不放在地址、名称或模型元数据中。
+提供商 DTO 只返回 `has_api_key`，不为判断存在性解密 API Key。仅专用 GET 接口解密以生成遮罩预览，返回 `configured` 与 `preview`：未配置时 `preview` 为 `null`；密钥至少 16 个字符时保留首尾各 4 个字符，中间使用固定遮罩，较短时只返回遮罩。设置密钥的请求字段为 `api_key`，密钥以 DPAPI 加密保存，完整密钥不随管理响应返回。
+
+管理配置拒绝 URL userinfo 和常见凭据 query 参数；普通 query 参数保留。旧配置公开展示时会移除 URL userinfo、敏感 query 和 fragment。凭据应通过专用入口设置，不放在地址、名称或模型元数据中。
 
 ChatGPT 登录不要求先建立连接。提交 `{"method":"browser","open_browser":true}` 可启动浏览器授权；`method="device"` 启动设备流程。`open_browser` 默认 false，便于网页自行打开返回的授权地址；设备流程返回用户可输入的验证码。登录启动响应仅包含此次操作必需的 `authorization_url`、`user_code`、浏览器启动/手动回调提示与状态。它不包含 access/refresh token、设备授权秘密或提交后的回调 URL。轮询 `GET /api/chatgpt` 查看流程结果，手动回调通过 `{"callback_url":"..."}` 提交，不放在 query 中。
 
