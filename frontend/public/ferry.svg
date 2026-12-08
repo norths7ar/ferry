@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    :root { color: #183640; }
+    @media (prefers-color-scheme: dark) { :root { color: #e5f2f6; } }
+  </style>
+  <path fill="currentColor" d="M14 2 2 23h12ZM18 9v14h12ZM1 26h30l-6 6H7Z"/>
+</svg>

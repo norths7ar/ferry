@@ -1,42 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  AlertDialog,
-  Badge,
-  Box,
-  Callout,
-  Flex,
-  Heading,
-  Spinner,
-  Table,
-  Text,
-} from "@radix-ui/themes";
-import { AlertCircle, ChevronRight, Inbox } from "lucide-react";
+import { AlertDialog, Badge, Box, Callout, Flex, Spinner, Table, Text } from "@radix-ui/themes";
+import { AlertCircle, Inbox } from "lucide-react";
 import { ApiError } from "../api/client";
 
-export function PageHeader({
-  title,
-  description,
-  actions,
+export function WorkSurface({
+  children,
+  className = "",
 }: {
-  title: string;
-  description?: string;
-  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
 }) {
-  return (
-    <Flex justify="between" align="center" gap="4" wrap="wrap">
-      <Box>
-        <Heading as="h1" size="5" weight="bold">
-          {title}
-        </Heading>
-        {description && (
-          <Text as="p" color="gray" mt="1" size="2">
-            {description}
-          </Text>
-        )}
-      </Box>
-      {actions}
-    </Flex>
-  );
+  return <div className={`work-surface ${className}`}>{children}</div>;
 }
 
 export function Field({
@@ -58,32 +32,6 @@ export function Field({
         </Text>
       )}
     </Text>
-  );
-}
-
-export function Disclosure({
-  label,
-  defaultOpen = false,
-  children,
-}: {
-  label: string;
-  defaultOpen?: boolean;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <Box>
-      <button
-        type="button"
-        className="disclosure-trigger"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <ChevronRight size={15} className={`disclosure-chevron${open ? " open" : ""}`} />
-        {label}
-      </button>
-      {open && <div className="disclosure-body">{children}</div>}
-    </Box>
   );
 }
 
@@ -217,10 +165,27 @@ export function ConfirmDialog({
   );
 }
 
-export function DataTable({ headers, children }: { headers: string[]; children: ReactNode }) {
+export function DataTable({
+  headers,
+  children,
+  className = "",
+  columnWidths,
+}: {
+  headers: string[];
+  children: ReactNode;
+  className?: string;
+  columnWidths?: (number | string)[];
+}) {
   return (
-    <Box className="table-scroll">
+    <Box className={`table-scroll ${className}`}>
       <Table.Root variant="ghost">
+        {columnWidths && (
+          <colgroup>
+            {columnWidths.map((width, index) => (
+              <col key={index} style={{ width }} />
+            ))}
+          </colgroup>
+        )}
         <Table.Header>
           <Table.Row>
             {headers.map((header) => (
@@ -235,7 +200,7 @@ export function DataTable({ headers, children }: { headers: string[]; children: 
 }
 
 export function CopyablePill({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copyResult, setCopyResult] = useState<"copied" | "failed" | null>(null);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -244,12 +209,16 @@ export function CopyablePill({ value }: { value: string }) {
     };
   }, []);
 
-  function handleCopy() {
-    void navigator.clipboard?.writeText(value);
-    setCopied(true);
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyResult("copied");
+    } catch {
+      setCopyResult("failed");
+    }
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
-      setCopied(false);
+      setCopyResult(null);
       timerRef.current = null;
     }, 1300);
   }
@@ -264,10 +233,10 @@ export function CopyablePill({ value }: { value: string }) {
       >
         {value}
       </button>
-      {copied && (
+      {copyResult && (
         <span className="copy-bubble" role="status" aria-live="polite">
-          <span className="status-dot ok" />
-          已复制
+          <span className={`status-dot ${copyResult === "copied" ? "ok" : "bad"}`} />
+          {copyResult === "copied" ? "已复制" : "复制失败"}
         </span>
       )}
     </span>
@@ -287,26 +256,4 @@ export function StatusBadge({
       {children}
     </Badge>
   );
-}
-
-export function formatNumber(value: number | null | undefined): string {
-  return value == null ? "—" : new Intl.NumberFormat("zh-CN").format(value);
-}
-
-export function formatContext(tokens: number | null | undefined): string {
-  if (tokens == null) return "—";
-  if (tokens >= 1_000_000) return `${+(tokens / 1_000_000).toFixed(1)}M`;
-  if (tokens >= 1_000) return `${Math.round(tokens / 1_000)}K`;
-  return String(tokens);
-}
-
-export function formatTime(value: string): string {
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(new Date(value));
 }

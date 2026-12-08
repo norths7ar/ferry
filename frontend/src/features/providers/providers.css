@@ -1,0 +1,339 @@
+.providers-workspace {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.provider-work-surface {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+
+.provider-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 440px;
+}
+
+.provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.selection-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.selection-rail-marker {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  border: 1px solid var(--f-key-border);
+  border-radius: 9px;
+  background: var(--f-raised);
+  box-shadow: var(--f-work-surface-shadow);
+}
+
+.selection-rail-ready .selection-rail-marker {
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 220ms ease;
+}
+
+.provider-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--f-muted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 160ms,
+    background-color 160ms,
+    transform 160ms;
+}
+
+.provider-item:hover,
+.provider-item.active {
+  color: var(--f-text);
+}
+
+.provider-item:hover:not(.active) {
+  background: var(--f-hover);
+  transform: translateX(2px);
+}
+
+.provider-item.active {
+  font-weight: 600;
+}
+
+.provider-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+
+@media (max-width: 820px) {
+  .providers-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .provider-rail {
+    border-bottom: 1px solid var(--f-border);
+    padding-bottom: 16px;
+    min-height: 0;
+  }
+
+  .provider-list {
+    max-height: 220px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 600px) {
+  .provider-work-surface {
+    padding: 20px 16px;
+  }
+}
+
+.workspace-rail-label,
+.workspace-heading,
+.workspace-heading-content {
+  min-width: 0;
+}
+
+.workspace-heading {
+  flex: 1 1 320px;
+}
+
+.workspace-heading-content {
+  flex: 1;
+}
+
+.workspace-heading-content h1 {
+  overflow-wrap: anywhere;
+}
+
+.model-table .rt-TableRootTable {
+  table-layout: fixed;
+  min-width: 760px;
+  width: 100%;
+}
+
+.model-table th {
+  font-weight: 600;
+  padding-block: 14px;
+}
+.model-capability {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--f-muted);
+  font-size: 12px;
+}
+.model-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.workspace-icon-action,
+.model-visibility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--f-muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+.workspace-icon-action:hover {
+  background: var(--f-hover);
+  color: var(--f-text);
+}
+.workspace-icon-action.danger:hover {
+  color: var(--f-bad);
+  background: var(--f-bad-soft);
+}
+.model-visibility {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--f-border-strong);
+}
+.model-visibility svg {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 140ms,
+    transform 140ms;
+}
+.model-visibility[aria-checked="true"] {
+  background: var(--f-accent-text);
+  border-color: var(--f-accent-text);
+  color: var(--f-raised);
+}
+.model-visibility[aria-checked="true"] svg {
+  opacity: 1;
+  transform: scale(1);
+}
+.model-visibility:hover {
+  box-shadow: 0 0 0 3px var(--f-accent-ring);
+}
+.model-visibility:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.model-reset-action {
+  margin-right: auto;
+}
+.provider-auth-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms ease,
+    opacity 180ms ease;
+}
+.provider-auth-reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.provider-auth-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.provider-auth-content {
+  padding: 16px 0 4px;
+}
+.model-table th,
+.model-table td {
+  overflow-wrap: anywhere;
+}
+
+.provider-rail-warning {
+  flex-shrink: 0;
+}
+
+.provider-header-actions {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+
+.provider-add-button {
+  width: 100%;
+}
+
+.provider-callback-field {
+  flex: 1 1 300px;
+  max-width: 460px;
+}
+
+.provider-model-toolbar {
+  flex: 1 1 240px;
+}
+
+.provider-model-search {
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+
+.provider-editor-fields {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.provider-editor-connection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+@media (max-width: 540px) {
+  .provider-editor-connection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--f-key-border);
+  background: var(--f-key-bg);
+  color: var(--f-muted);
+  box-shadow: var(--f-key-shadow);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 80ms ease;
+}
+
+.chip-toggle:hover {
+  color: var(--f-text);
+}
+
+.chip-toggle.active {
+  background: var(--f-connect-bg);
+  border-color: var(--f-connect-border);
+  color: var(--f-connect-ink);
+  box-shadow: var(--f-connect-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provider-auth-reveal,
+  .model-visibility svg,
+  .selection-rail-ready .selection-rail-marker,
+  .provider-item {
+    transition: none;
+  }
+
+  .provider-item:hover:not(.active) {
+    transform: none;
+  }
+}

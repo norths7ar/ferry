@@ -56,15 +56,15 @@ FastAPI lifespan 在启动时打开存储并建立共享出站 HTTP 客户端和
 
 ## 管理接口与 Schema
 
-`backend/api/` 按提供商、订阅、模型和观测组织 `/api/...` 路由，全部使用 async 处理器，与仓储共用事件循环。API 仅编排领域接口和公开 DTO，不复制认证或目录合并逻辑。`common.py` 提供错误模型及脱敏边界；422 不回显输入、validator ctx 或未知字段名，所有管理响应禁止缓存，浏览器写请求校验同源。凭据存在性使用 `Credentials.has()`，不为展示而解密。ChatGPT 直达登录入口可自动创建默认单账号连接；公开摘要只显示脱敏账号标签，不输出内部账号 ID、令牌或回调。
+`backend/api/` 按提供商、订阅、模型和观测组织 `/api/...` 路由，全部使用 async 处理器，与仓储共用事件循环。API 仅编排领域接口和公开 DTO，不复制认证或目录合并逻辑。`common.py` 提供错误模型及脱敏边界；422 不回显输入、validator ctx 或未知字段名，所有管理响应禁止缓存，浏览器写请求校验同源。提供商 DTO 使用 `Credentials.has()` 判断 API Key 的存在性，不解密；只有专用的 API Key 读取接口解密生成遮罩预览。ChatGPT 直达登录入口可自动创建默认单账号连接；公开摘要只显示脱敏账号标签，不输出内部账号 ID、令牌或回调。
 
 `backend/openapi.py` 在不加载运行配置、不启动 lifespan 的独立 FastAPI 实例中挂载相同管理路由，输出确定性的 UTF-8 OpenAPI JSON，包含 Harness 端点。离线导出不创建存储、DPAPI 实例或出站客户端，也不发现或读取客户端配置。`frontend` 的 `generate:api` 命令调用此入口并通过 openapi-typescript 生成纳入版本控制的纯类型定义，薄 fetch 客户端和页面共用这一契约；具体路径与分页/错误契约见 [管理 API](management-api.md)。
 
 ## 管理网页与同源托管
 
-`frontend/src/` 按 API 客户端、共享组件和页面划分职责。应用外壳采用顶部三页导航：首页集中管理提供商与模型，另设客户端接入、用量与错误页面。顶部通过 `/health` 轮询展示服务状态，并提供浅色与深色切换；主题选择保存在浏览器本地。页面路径与开发命令见 [前端开发](frontend.md)。
+`frontend/src/` 按应用外壳（`app/`）、功能模块（`features/`）、共享控件（`components/`）和 API 契约（`api/`）划分职责。用量、提供商、客户端模块各自拥有页面状态、专用组件和响应式样式，共享层不依赖功能模块。应用外壳采用顶部三页导航，默认展示用量与错误，另外两页分别负责提供商与模型管理、客户端接入。顶部通过 `/health` 轮询展示服务状态。主题偏好由前端保存在浏览器本地，统一解析为浅色或深色后应用于 Radix Themes 和页面根节点。主题菜单、页面路径与开发命令见 [前端开发](frontend.md)。
 
-提供商与模型页面把连接、认证和所属模型目录放在同一工作区，ChatGPT 订阅与其他提供商同级呈现；添加订阅时直接发起授权，由后端自动建立连接。Radix Themes 与共享 UI 组件统一表单、表格和弹窗，Lucide 提供通用图标。React Query 管理服务端状态、轮询和写入后的缓存刷新；React Router 管理页面导航。API Key 与手动 OAuth 回调只作为写入表单内容使用，不存入浏览器持久化存储。Harness 预览与应用绑定同一组目标、选项和 revision，用户修改输入后必须重新预览。
+提供商与模型页面把连接、认证和所属模型目录放在同一工作区，ChatGPT 订阅与其他提供商同级呈现；添加订阅时直接发起授权，由后端自动建立连接。Radix Themes 与共享 UI 组件统一表单、表格和弹窗，Lucide 提供通用图标。React Query 管理服务端状态、轮询和写入后的缓存刷新；React Router 管理页面导航。完整的 API Key 与手动 OAuth 回调只作为写入表单内容使用，不存入浏览器持久化存储。Harness 预览与应用绑定同一组目标、选项和 revision，用户修改输入后必须重新预览。
 
 工具链继承全局 `machine-rebuild` 基线：Node 26.13.1、pnpm 12.21.0、ESLint 10.15.0、Prettier 3.10.1，并复制适配共享 ESLint/Prettier 配置。TypeScript + React + Vite、Radix Themes、Lucide、React Router、React Query 和 openapi-typescript 是 Ferry 本项目选择，分别服务于类型化页面开发、共享交互与样式、统一图标、页面导航、远端状态管理及后端契约复用。依赖和锁文件由 `frontend/package.json`、`pnpm-lock.yaml` 管理，开发与生成命令见 [前端开发](frontend.md)。
 

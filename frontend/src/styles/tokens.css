@@ -1,0 +1,107 @@
+:root {
+  font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --f-page-max-width: 1600px;
+  --f-page-gutter: clamp(16px, 3vw, 64px);
+  /* Ocean: near-white surfaces, deep teal ink and cyan accents. */
+  --f-bg: #e8f2f5;
+  --f-topbar: #edf5f7;
+  --f-raised: #ffffff;
+  --f-work-surface-shadow: 0 4px 0 rgba(22, 53, 64, 0.04), 0 12px 28px rgba(22, 53, 64, 0.05);
+  --f-recessed: #e5eef1;
+  --f-input: #f8fbfc;
+  --f-input-focus: #ffffff;
+  --f-subtle: #eaf2f5;
+  --f-hover: #dcebf0;
+  --f-border: rgba(22, 53, 64, 0.14);
+  --f-border-strong: rgba(22, 53, 64, 0.25);
+  --f-text: #183640;
+  --f-muted: #59737d;
+
+  --f-key-bg: var(--f-raised);
+  --f-key-bg-hover: var(--f-input-focus);
+  --f-key-border: #c4d6de;
+  --f-key-shadow: 0 1px 2px rgba(10, 30, 40, 0.12);
+  --f-key-shadow-active: 0 1px 2px rgba(22, 53, 64, 0.16) inset, 0 0 0 transparent;
+
+  --f-accent-bg: linear-gradient(180deg, #147f96 0%, #0d6e85 100%);
+  --f-accent-bg-hover: linear-gradient(180deg, #188ba4 0%, #117b93 100%);
+  --f-accent-border: #0b6074;
+  --f-accent-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 2px 0 #094e60, 0 4px 10px rgba(13, 110, 133, 0.18);
+  --f-accent-ink: #ffffff;
+  --f-accent-text: #0d6e85;
+
+  --f-sync-bg: linear-gradient(180deg, #eef8fb 0%, #deeff4 100%);
+  --f-sync-bg-hover: linear-gradient(180deg, #f5fcfe 0%, #e7f5f9 100%);
+  --f-sync-border: #aacdd9;
+  --f-sync-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 2px 0 #a6c6d2, 0 3px 8px rgba(22, 53, 64, 0.1);
+  --f-sync-ink: #205868;
+
+  --f-connect-bg: linear-gradient(180deg, #287f75 0%, #206b63 100%);
+  --f-connect-bg-hover: linear-gradient(180deg, #318e83 0%, #297c72 100%);
+  --f-connect-border: #18564f;
+  --f-connect-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 2px 0 #144a43, 0 4px 10px rgba(32, 107, 99, 0.18);
+  --f-connect-ink: #ffffff;
+
+  --f-accent-ring: rgba(20, 127, 150, 0.22);
+  --f-good: #20816b;
+  --f-good-soft: rgba(32, 129, 107, 0.13);
+  --f-warn: #a36c15;
+  --f-warn-soft: rgba(163, 108, 21, 0.13);
+  --f-bad: #c33f4e;
+  --f-bad-soft: rgba(195, 63, 78, 0.12);
+}
+
+[data-theme="dark"] {
+  --f-bg: #111f26;
+  --f-topbar: #162831;
+  --f-raised: #1c323d;
+  --f-work-surface-shadow: 0 4px 0 rgba(4, 17, 24, 0.22), 0 12px 28px rgba(4, 17, 24, 0.24);
+  --f-recessed: #0e1a20;
+  --f-input: #11242d;
+  --f-input-focus: #1d3540;
+  --f-subtle: #192f39;
+  --f-hover: #25424e;
+  --f-border: rgba(165, 205, 219, 0.16);
+  --f-border-strong: rgba(165, 205, 219, 0.3);
+  --f-text: #e5f2f6;
+  --f-muted: #9cb7c1;
+
+  --f-key-bg: var(--f-raised);
+  --f-key-bg-hover: var(--f-input-focus);
+  --f-key-border: #3c5b68;
+  --f-key-shadow: 0 1px 2px rgba(10, 30, 40, 0.12);
+  --f-key-shadow-active: 0 1px 2px rgba(4, 17, 24, 0.45) inset, 0 0 0 transparent;
+
+  --f-accent-bg: linear-gradient(180deg, #65ccdf 0%, #42b4cd 100%);
+  --f-accent-bg-hover: linear-gradient(180deg, #7cd8e8 0%, #5dc4db 100%);
+  --f-accent-border: #64cadd;
+  --f-accent-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 2px 0 #236b7c, 0 4px 12px rgba(4, 17, 24, 0.4);
+  --f-accent-ink: #0d2e39;
+  --f-accent-text: #73d1e3;
+
+  --f-sync-bg: linear-gradient(180deg, #294d5b 0%, #203f4d 100%);
+  --f-sync-bg-hover: linear-gradient(180deg, #345e6e 0%, #294d5b 100%);
+  --f-sync-border: #3b6675;
+  --f-sync-shadow:
+    0 1px 0 rgba(200, 234, 244, 0.12) inset, 0 2px 0 #102932, 0 3px 10px rgba(4, 17, 24, 0.3);
+  --f-sync-ink: #bde8f2;
+
+  --f-connect-bg: linear-gradient(180deg, #55b9a4 0%, #3a9f8c 100%);
+  --f-connect-bg-hover: linear-gradient(180deg, #69c8b5 0%, #50b19e 100%);
+  --f-connect-border: #56b8a5;
+  --f-connect-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 2px 0 #20584e, 0 4px 12px rgba(4, 17, 24, 0.4);
+  --f-connect-ink: #092a24;
+
+  --f-accent-ring: rgba(101, 204, 223, 0.3);
+  --f-good: #6dd2b3;
+  --f-good-soft: rgba(109, 210, 179, 0.14);
+  --f-warn: #ebbf6d;
+  --f-warn-soft: rgba(235, 191, 109, 0.14);
+  --f-bad: #fa8d98;
+  --f-bad-soft: rgba(250, 141, 152, 0.14);
+}

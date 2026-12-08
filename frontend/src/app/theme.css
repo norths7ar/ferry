@@ -1,0 +1,74 @@
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--f-muted);
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.theme-toggle:hover,
+.theme-toggle[data-state="open"] {
+  background: transparent;
+  color: var(--f-accent-text);
+}
+
+.theme-icon-stack {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  transition: transform 220ms ease;
+}
+
+.theme-toggle:hover .theme-icon-stack {
+  transform: rotate(12deg) scale(1.1);
+}
+
+.theme-toggle:active .theme-icon-stack {
+  transform: rotate(6deg) scale(0.96);
+}
+
+.theme-mode-icon {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: rotate(-35deg) scale(0.65);
+  transition:
+    opacity 200ms ease,
+    transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.theme-mode-icon[data-active="true"] {
+  opacity: 1;
+  transform: rotate(0) scale(1);
+}
+
+/* Only color-bearing properties interpolate; layout and scrolling stay immediate. */
+:root.theme-transitioning,
+:root.theme-transitioning body,
+:root.theme-transitioning .radix-themes :not(.theme-mode-icon):not(.theme-icon-stack),
+:root.theme-transitioning .radix-themes {
+  transition-property: color, background-color, border-color, fill, stroke, box-shadow;
+  transition-duration: 240ms;
+  transition-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon-stack,
+  .theme-mode-icon,
+  .theme-toggle,
+  :root.theme-transitioning,
+  :root.theme-transitioning body,
+  :root.theme-transitioning .radix-themes,
+  :root.theme-transitioning .radix-themes * {
+    transition-duration: 0s;
+  }
+
+  .theme-toggle:hover .theme-icon-stack,
+  .theme-toggle:active .theme-icon-stack {
+    transform: none;
+  }
+}

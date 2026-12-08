@@ -1,0 +1,239 @@
+.harness-work-surface {
+  gap: 0;
+  padding: 8px 28px;
+}
+
+.harness-client {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  padding-block: 24px;
+}
+
+.harness-client + .harness-client {
+  border-top: 1px solid var(--f-border);
+}
+
+.harness-header,
+.harness-heading,
+.harness-actions,
+.harness-state,
+.harness-feedback {
+  display: flex;
+  align-items: center;
+}
+
+.harness-header {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.harness-heading {
+  min-width: 0;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.harness-heading > svg {
+  flex-shrink: 0;
+}
+
+.harness-state {
+  gap: 6px;
+  font-size: 12px;
+  color: var(--f-muted);
+  white-space: nowrap;
+}
+
+.harness-state.ok,
+.harness-feedback {
+  color: var(--f-good);
+}
+
+.harness-state.bad {
+  color: var(--f-bad);
+}
+
+.harness-settings {
+  display: grid;
+  gap: 8px;
+}
+
+.harness-setting {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  min-height: 36px;
+}
+
+.harness-setting-label {
+  color: var(--f-muted);
+  font-size: 13px;
+}
+
+.harness-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  justify-self: end;
+  min-width: 0;
+  max-width: min(100%, 560px);
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--f-text);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.harness-choice > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.harness-choice > svg {
+  flex-shrink: 0;
+  color: var(--f-muted);
+}
+
+.harness-choice:hover:not(:disabled),
+.harness-choice[data-state="open"] {
+  background: var(--f-hover);
+}
+
+.harness-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.harness-path {
+  max-width: 100%;
+  font-size: 13px;
+}
+
+.harness-model-menu {
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+.harness-model-menu .rt-DropdownMenuItem {
+  height: auto;
+  min-height: 32px;
+  padding-block: 8px;
+}
+
+.harness-model-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.harness-model-option small {
+  color: var(--f-muted);
+  font-size: 11px;
+}
+
+.harness-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.harness-feedback {
+  margin-right: auto;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.harness-preview-value,
+.harness-preview .mono {
+  overflow-wrap: anywhere;
+}
+
+.harness-preview {
+  width: calc(100vw - 32px);
+  min-width: 0;
+}
+
+.harness-preview-file {
+  min-width: 0;
+}
+
+.harness-preview-file-heading .mono {
+  min-width: 0;
+  flex: 1;
+}
+
+.harness-preview-changes {
+  max-height: 300px;
+  overflow: auto;
+}
+
+.harness-preview-changes table {
+  min-width: 520px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .harness-work-surface {
+    padding: 0 16px;
+  }
+
+  .harness-client {
+    padding-block: 20px;
+    gap: 16px;
+  }
+
+  .harness-setting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .harness-settings {
+    gap: 16px;
+  }
+
+  .harness-choice {
+    justify-self: stretch;
+    justify-content: space-between;
+    max-width: 100%;
+  }
+
+  .harness-header {
+    align-items: flex-start;
+  }
+
+  .harness-heading {
+    gap: 8px;
+  }
+
+  .harness-heading h2 {
+    font-size: 18px;
+  }
+
+  .harness-state {
+    flex-basis: 100%;
+    padding-left: 32px;
+  }
+
+  .harness-feedback:not(:empty) {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .harness-choice {
+    transition: none;
+  }
+}

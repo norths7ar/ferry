@@ -1,0 +1,419 @@
+/* ============================================================
+   Shared action buttons
+   ============================================================ */
+.btn-primary,
+.btn-sync,
+.btn-sec {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 33px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  text-decoration: none;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    background 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--f-accent-text);
+  outline-offset: 3px;
+}
+
+.btn-primary.sm,
+.btn-sec.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+
+.btn-sec {
+  background: var(--f-key-bg);
+  color: var(--f-text);
+  border: 1px solid var(--f-key-border);
+  box-shadow: var(--f-key-shadow);
+}
+
+.btn-sec:hover:not(:disabled) {
+  background: var(--f-key-bg-hover);
+}
+
+.btn-sec:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: var(--f-key-shadow-active);
+}
+
+.btn-sec.danger {
+  color: var(--f-bad);
+}
+
+.btn-sec.danger:hover:not(:disabled) {
+  border-color: var(--f-bad);
+}
+
+.btn-primary {
+  background: var(--f-accent-bg);
+  color: var(--f-accent-ink);
+  border: 1px solid var(--f-accent-border);
+  box-shadow: var(--f-accent-shadow);
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--f-accent-bg-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) inset;
+}
+
+.btn-sync {
+  background: var(--f-sync-bg);
+  color: var(--f-sync-ink);
+  border: 1px solid var(--f-sync-border);
+  box-shadow: var(--f-sync-shadow);
+  font-weight: 600;
+}
+
+.btn-sync:hover:not(:disabled) {
+  background: var(--f-sync-bg-hover);
+}
+
+.btn-sync:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) inset;
+}
+
+.btn-primary:disabled,
+.btn-sync:disabled,
+.btn-sec:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ============================================================
+   Shared form controls and overlays
+   (Uses the same ocean surfaces in both appearances)
+   ============================================================ */
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--f-accent-text);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.text-action.muted {
+  color: var(--f-muted);
+}
+
+.text-action:hover:not(:disabled) {
+  color: var(--f-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.text-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rt-TextFieldRoot {
+  background-color: var(--f-input);
+  box-shadow: inset 0 0 0 1px var(--f-border-strong);
+  border-radius: 8px;
+  transition:
+    background-color 130ms ease,
+    box-shadow 130ms ease;
+}
+
+.rt-TextFieldRoot:focus-within {
+  background-color: var(--f-input-focus);
+  box-shadow:
+    inset 0 0 0 1px var(--f-muted),
+    0 0 0 3px var(--f-accent-ring);
+  outline: none;
+}
+
+.rt-SelectTrigger,
+.select-surface {
+  background-color: var(--f-input);
+  color: var(--f-text);
+  box-shadow: inset 0 0 0 1px var(--f-border-strong);
+  border-radius: 8px;
+  transition:
+    background-color 130ms ease,
+    box-shadow 130ms ease;
+}
+
+.rt-SelectTrigger:hover:not(:disabled),
+.select-surface:hover:not(:disabled) {
+  background-color: var(--f-input-focus);
+}
+
+.rt-SelectTrigger[data-state="open"],
+.rt-SelectTrigger:focus-visible,
+.select-surface[data-state="open"],
+.select-surface:focus-visible {
+  background-color: var(--f-input-focus);
+  box-shadow:
+    inset 0 0 0 1px var(--f-muted),
+    0 0 0 3px var(--f-accent-ring);
+  outline: none;
+}
+
+.rt-SelectContent,
+.rt-DropdownMenuContent {
+  background-color: var(--f-raised);
+  color: var(--f-text);
+  border: 1px solid var(--f-key-border);
+  border-radius: 10px;
+  box-shadow:
+    0 12px 30px rgba(10, 30, 40, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  animation: popover-in 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: var(--radix-popper-transform-origin);
+}
+
+.rt-SelectItem,
+.rt-DropdownMenuItem {
+  border-radius: 6px;
+  color: var(--f-text);
+}
+
+.rt-SelectItem[data-highlighted],
+.rt-DropdownMenuItem[data-highlighted] {
+  background-color: var(--f-recessed);
+  color: var(--f-text);
+  outline: none;
+}
+
+/* Radix Dialogs (Keep .radix-themes transparent!) */
+.rt-BaseDialogOverlay::before {
+  background: rgba(10, 30, 40, 0.42);
+  backdrop-filter: blur(4px);
+  animation: overlay-in 150ms ease-out;
+}
+
+.rt-DialogContent,
+.rt-AlertDialogContent {
+  background-color: var(--f-raised);
+  color: var(--f-text);
+  border: 1px solid var(--f-key-border);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow:
+    0 22px 52px rgba(10, 30, 40, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  animation: dialog-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rt-TableCell,
+.rt-TableRowHeaderCell {
+  vertical-align: middle;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.ok {
+  background: var(--f-good);
+  box-shadow: 0 0 0 3px var(--f-good-soft);
+}
+
+.status-dot.warn {
+  background: var(--f-warn);
+  box-shadow: 0 0 0 3px var(--f-warn-soft);
+}
+
+.status-dot.bad {
+  background: var(--f-bad);
+  box-shadow: 0 0 0 3px var(--f-bad-soft);
+}
+
+.status-dot.idle {
+  background: var(--f-muted);
+}
+
+.work-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: 24px 16px;
+  background: var(--f-raised);
+  border: 1px solid var(--f-border);
+  border-radius: 12px;
+  box-shadow: var(--f-work-surface-shadow);
+}
+
+.section-divider {
+  border: 0;
+  border-top: 1px solid var(--f-border);
+  margin: 0;
+}
+
+/* Single-line truncated clickable endpoint / path pill with anchored bubble */
+.copy-pill-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.copy-pill {
+  appearance: none;
+  border: 0;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--f-muted);
+  background: transparent;
+  padding: 3px 7px;
+  margin-left: -7px;
+  border-radius: 6px;
+  box-shadow: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(calc(100% + 7px), 480px);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    box-shadow 100ms ease,
+    transform 80ms ease;
+}
+
+.copy-pill:hover {
+  color: var(--f-text);
+  background: var(--f-recessed);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.copy-pill:active {
+  background: var(--f-hover);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16);
+  transform: translateY(0.5px);
+}
+
+.copy-bubble {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--f-raised);
+  color: var(--f-text);
+  border: 1px solid var(--f-key-border);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.75) inset,
+    0 6px 16px rgba(10, 30, 40, 0.16);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 30;
+  animation: bubble-in 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.copy-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--f-key-border);
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+.brand-svg,
+.brand-img {
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+[data-theme="dark"] .brand-img.invert-dark {
+  filter: invert(1);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > .rt-SelectTrigger {
+  width: 100%;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll table {
+  min-width: 580px;
+}
+
+.empty-state {
+  padding: 44px 20px;
+  color: var(--f-muted);
+}
+
+.mono {
+  font-family: "Cascadia Code", Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}

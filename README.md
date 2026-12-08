@@ -12,7 +12,7 @@ Ferry 是一个面向 Windows 本机的轻量多协议模型网关。它把多�
 ## 核心能力
 
 - **提供商与模型目录**：内置 OpenAI、ChatGPT 订阅（独立单账号 OAuth，不干扰 Codex 自身登录）、DeepSeek、MiMo、OpenCode Zen、OpenCode Go、Google AI Studio 与自定义兼容端点；保存 API Key 后自动触发连通性验证并拉取模型，元数据按 `手动 > 上游发现 > models.dev 缓存 > 默认` 合并。
-- **同源管理网页**：内置轻量三页管理界面——**提供商与模型**（`/`）、**客户端接入**（`/clients`）与**用量与错误**（`/usage`），由同一 FastAPI 服务同源托管。
+- **同源管理网页**：由同一 FastAPI 服务托管。打开默认进入**用量与错误**（`/`），也可通过顶部导航进入**提供商与模型**（`/providers`）或**客户端接入**（`/clients`）。
 - **独立后台生命周期**：提供 `python -m service` 启停与状态管理 CLI（`start` / `stop` / `restart` / `status`）与 `/health` 健康检查，不注册全局命令。
 
 ## 快速开始

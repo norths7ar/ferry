@@ -3,11 +3,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Theme } from "@radix-ui/themes";
-import "@radix-ui/themes/styles.css";
-import "./styles.css";
+import "./styles/index.css";
 import { App } from "./App";
-import { AuthSessionProvider } from "./components/AuthSession";
-import { ThemeModeProvider, useThemeMode } from "./components/ThemeContext";
+import { AuthSessionProvider } from "./features/providers/auth/AuthSessionProvider";
+import { ThemeModeProvider, useThemeMode } from "./app/ThemeContext";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,9 +16,15 @@ const queryClient = new QueryClient({
 });
 
 function ThemedRoot() {
-  const { mode } = useThemeMode();
+  const { resolvedMode } = useThemeMode();
   return (
-    <Theme appearance={mode} accentColor="gray" grayColor="sand" radius="medium" scaling="100%">
+    <Theme
+      appearance={resolvedMode}
+      accentColor="cyan"
+      grayColor="slate"
+      radius="medium"
+      scaling="100%"
+    >
       <QueryClientProvider client={queryClient}>
         <AuthSessionProvider>
           <BrowserRouter>

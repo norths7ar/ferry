@@ -46,7 +46,14 @@ export async function api<T>(
     redirect: "error",
   });
   if (response.status === 204) return undefined as T;
-  const data: unknown = await response.json().catch(() => null);
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    if (response.ok) throw new Error("服务返回了无效的 JSON 响应。", { cause: error });
+    data = null;
+  }
   if (!response.ok) {
     throw new ApiError(
       response.status,

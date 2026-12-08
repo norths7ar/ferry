@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api/client";
-import type { components } from "../api/schema";
+import { chatgptQuery } from "../../../api/queries";
+import type { components } from "../../../api/schema";
+import type { LoginMethod } from "../types";
 
-type Status = components["schemas"]["ChatGPTStatus"];
 type SessionPrompt = {
-  method: NonNullable<components["schemas"]["LoginRequest"]["method"]>;
+  method: LoginMethod;
   prompt: components["schemas"]["LoginStarted"];
 };
 type Session = {
@@ -21,6 +21,7 @@ export function useAuthSession() {
   return session;
 }
 
+/** Preserve the in-memory authorization prompt while navigating between pages. */
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [prompt, setPrompt] = useState<SessionPrompt | null>(null);
   const updatePrompt = useCallback((next: SessionPrompt | null) => setPrompt(next), []);
@@ -35,11 +36,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
 function AuthSessionObserver() {
   const { prompt, updatePrompt } = useAuthSession();
-  const status = useQuery({
-    queryKey: ["chatgpt"],
-    queryFn: ({ signal }) => api<Status>("/api/chatgpt", { signal }),
-    refetchInterval: (query) => (query.state.data?.flow_state === "pending" ? 2000 : 15000),
-  });
+  const status = useQuery(chatgptQuery);
   const flow = status.data?.flow_state;
   useEffect(() => {
     if (prompt && flow !== undefined && flow !== "pending") updatePrompt(null);

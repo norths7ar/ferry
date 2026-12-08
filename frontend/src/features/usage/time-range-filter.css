@@ -1,0 +1,158 @@
+.time-range-filter {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.time-range-choice {
+  position: relative;
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--f-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.time-range-choice[aria-pressed="true"] {
+  color: var(--f-accent-text);
+  font-weight: 600;
+}
+.time-range-choice[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.time-range-choice:focus-visible,
+.time-range-popup button:focus-visible {
+  outline: 2px solid var(--f-accent-text);
+  outline-offset: 3px;
+}
+.time-range-popup {
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  padding: 16px;
+  background: var(--f-raised);
+  border: 1px solid var(--f-border);
+  border-radius: 12px;
+  color: var(--f-text);
+  box-shadow: 0 12px 30px rgba(10, 30, 40, 0.16);
+}
+.time-range-endpoints {
+  display: grid;
+  gap: 10px;
+}
+.time-range-endpoint {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 76px 30px;
+  gap: 7px;
+  align-items: center;
+}
+.time-range-label {
+  font-size: 12px;
+  color: var(--f-muted);
+}
+.time-range-endpoint[data-active] .time-range-label {
+  color: var(--f-accent-text);
+  font-weight: 600;
+}
+.time-range-endpoint .rt-TextFieldRoot {
+  min-width: 0;
+}
+.time-range-endpoint input {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.time-range-calendar-toggle,
+.time-range-clear,
+.time-range-month button {
+  border: 0;
+  background: transparent;
+  color: var(--f-muted);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.time-range-clear {
+  font-size: 12px;
+}
+.time-range-calendar {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--f-border);
+}
+.time-range-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.time-range-month button {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.time-range-weekdays,
+.time-range-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.time-range-weekdays {
+  text-align: center;
+  color: var(--f-muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.time-range-days button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--f-text);
+  font-size: 13px;
+  height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.time-range-days button[data-outside] {
+  color: var(--f-muted);
+  opacity: 0.65;
+}
+.time-range-days button[aria-current="date"] {
+  border-color: var(--f-border-strong);
+}
+.time-range-days button:hover,
+.time-range-month button:hover {
+  background: var(--f-hover);
+}
+.time-range-days button[aria-pressed="true"] {
+  background: var(--f-accent-text);
+  color: var(--f-raised);
+  opacity: 1;
+}
+.time-range-error {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--f-bad);
+}
+.time-range-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (max-width: 420px) {
+  .time-range-popup {
+    padding: 12px;
+  }
+  .time-range-endpoint {
+    grid-template-columns: 24px minmax(0, 1fr) 66px 26px;
+    gap: 4px;
+  }
+}
