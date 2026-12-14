@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { Flex, Heading, TextField } from "@radix-ui/themes";
 import { Plus, Search } from "lucide-react";
 import { ConfirmDialog, EmptyState, Loading } from "../../../components/ui";
-import type { Provider } from "../types";
+import type { Model, Provider } from "../types";
 import { ModelEditor } from "./ModelEditor";
 import { ProviderModels } from "./ProviderModels";
-import { hasOverrides, overrideLabel } from "./model-requests";
+import { hasOverrides, overrideFields, overrideLabel } from "./model-requests";
 import type { ModelCatalog } from "./useModelCatalog";
 
 export function ProviderModelCatalog({
@@ -14,18 +15,38 @@ export function ProviderModelCatalog({
   catalog: ModelCatalog;
   provider: Provider;
 }) {
-  const { models, filtered, search, setSearch, setEditing, setDeleting, visibility, remove } =
-    catalog;
+  const { models, setEditing, setDeleting, visibility, remove } = catalog;
+  const [search, setSearch] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const keyword = search.trim().toLowerCase();
+  const matches = (models.data ?? []).filter((model) =>
+    [model.display_name, model.native_model_id, model.route_id].some((value) =>
+      value.toLowerCase().includes(keyword),
+    ),
+  );
+  const visible = matches.filter((model) => model.visible);
+  const filtered = showAll ? matches : visible;
+  const hidden = filtered.filter((model) => !model.visible);
+
+  function changeVisibility(targets: Model[], show: boolean) {
+    visibility.mutate({
+      provider_id: provider.id,
+      action: show ? "show" : "hide",
+      route_ids: targets.map((model) => model.route_id),
+    });
+  }
 
   return (
     <Flex direction="column" gap="3">
       <Flex justify="between" align="center" gap="3" wrap="wrap">
         <Flex align="center" gap="3" className="provider-model-toolbar">
           <Heading as="h2" size="3" weight="medium">
-            模型（{models.data?.length ?? 0}）
+            模型目录
           </Heading>
           <div className="provider-model-search">
             <TextField.Root
+              type="search"
               size="2"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -44,6 +65,84 @@ export function ProviderModelCatalog({
         </button>
       </Flex>
 
+      {!!models.data?.length && (
+        <Flex justify="between" align="center" gap="2" wrap="wrap">
+          <div className="chip-group" role="group" aria-label="模型可见性筛选">
+            <button
+              type="button"
+              className={`chip-toggle${showAll ? "" : " active"}`}
+              aria-pressed={!showAll}
+              onClick={() => setShowAll(false)}
+            >
+              可见 {visible.length}
+            </button>
+            <button
+              type="button"
+              className={`chip-toggle${showAll ? " active" : ""}`}
+              aria-pressed={showAll}
+              onClick={() => setShowAll(true)}
+            >
+              全部 {matches.length}
+            </button>
+          </div>
+          <Flex align="center" gap="2" wrap="wrap">
+            {showAll && (
+              <button
+                type="button"
+                className="btn-sec sm"
+                disabled={!hidden.length || visibility.isPending}
+                onClick={() => changeVisibility(hidden, true)}
+              >
+                {keyword ? "显示匹配项" : "全部显示"}（{hidden.length}）
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-sec sm"
+              disabled={!visible.length || visibility.isPending}
+              onClick={() => changeVisibility(visible, false)}
+            >
+              {keyword ? "隐藏匹配项" : "全部隐藏"}（{visible.length}）
+            </button>
+            {provider.kind === "openai" && models.data.some((model) => model.sources.listed) && (
+              <button
+                type="button"
+                className="btn-sec sm"
+                disabled={visibility.isPending}
+                onClick={() => {
+                  visibility.reset();
+                  setConfirming(true);
+                }}
+              >
+                恢复推荐
+              </button>
+            )}
+          </Flex>
+        </Flex>
+      )}
+
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`恢复「${provider.name}」的推荐模型？`}
+        description="将按推荐规则重新选择此提供商的可见模型。所有当前发现的模型都会参与，包括搜索结果以外的模型。手动选择将被覆盖。"
+        confirmLabel="恢复推荐"
+        pending={visibility.isPending}
+        error={visibility.error}
+        onConfirm={() =>
+          visibility.mutate(
+            { provider_id: provider.id, action: "recommend", route_ids: [] },
+            {
+              onSuccess: () => {
+                setConfirming(false);
+                setSearch("");
+                setShowAll(false);
+              },
+            },
+          )
+        }
+      />
+
       {models.isPending ? (
         <Loading />
       ) : !models.data?.length ? (
@@ -52,13 +151,28 @@ export function ProviderModelCatalog({
           description="点击上方「刷新模型」拉取目录，或手动添加静态模型。"
         />
       ) : !filtered.length ? (
-        <EmptyState title="没有匹配的模型" />
+        <EmptyState
+          title={
+            matches.length
+              ? keyword
+                ? "匹配的模型均已隐藏"
+                : "当前没有可见模型"
+              : "没有匹配的模型"
+          }
+          action={
+            matches.length > 0 && (
+              <button type="button" className="btn-sec sm" onClick={() => setShowAll(true)}>
+                查看全部（{matches.length}）
+              </button>
+            )
+          }
+        />
       ) : (
         <ProviderModels
           models={filtered}
           provider={provider}
           visibilityPending={visibility.isPending}
-          onVisibilityChange={(model, visible) => visibility.mutate({ model, visible })}
+          onVisibilityChange={(model, show) => changeVisibility([model], show)}
           onEdit={setEditing}
           onDelete={(model) => {
             remove.reset();
@@ -115,7 +229,9 @@ export function ModelConfirmDialogs({ catalog }: { catalog: ModelCatalog }) {
             ? `清除「${resetting.display_name}」的${overrideLabel(resetting)}？`
             : "清除元数据覆盖？"
         }
-        description="清除后将按剩余来源的优先级重新合并元数据。"
+        description={
+          resetting ? `以下字段将重新按其余来源取值：${overrideFields(resetting)}。` : ""
+        }
         confirmLabel="清除"
         pending={reset.isPending}
         error={reset.error}

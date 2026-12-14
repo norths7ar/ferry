@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { api, queryString } from "../../../api/client";
 import { modelsQuery } from "../../../api/queries";
 import type { components } from "../../../api/schema";
+import { fieldNames } from "../../../lib/model-fields";
 import type { Model } from "../types";
 
 export function providerModelsQuery(providerId?: string) {
@@ -15,6 +16,10 @@ export function providerModelsQuery(providerId?: string) {
 
 export function updateModelMetadata(body: components["schemas"]["ManualMetadataInput"]) {
   return api<Model>("/api/models/manual", { method: "PATCH", body });
+}
+
+export function updateModelVisibility(body: components["schemas"]["VisibilityInput"]) {
+  return api<Model[]>("/api/models/visibility", { method: "POST", body });
 }
 
 export function createStaticModel(body: components["schemas"]["StaticModelInput"]) {
@@ -42,6 +47,14 @@ function overrideSource(model: Model) {
 
 export function overrideLabel(model: Model) {
   return overrideSource(model) === "manual" ? "手动覆盖" : "静态补充";
+}
+
+export function overrideFields(model: Model) {
+  const overrides = model.sources[overrideSource(model)];
+  return Object.entries(fieldNames)
+    .filter(([field]) => Object.hasOwn(overrides, field))
+    .map(([, label]) => label)
+    .join("、");
 }
 
 export function hasOverrides(model: Model) {

@@ -2,29 +2,33 @@ import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Dialog, Flex, Grid, Select, Switch, Text, TextField } from "@radix-ui/themes";
 import { Check, RotateCcw } from "lucide-react";
-import type { components } from "../../../api/schema";
 import { ErrorNotice, Field } from "../../../components/ui";
+import {
+  fieldNames,
+  modelIdLabel,
+  sourceLabels,
+  type Metadata,
+  type MetadataField,
+} from "../../../lib/model-fields";
 import { isProtocol, protocols } from "../provider-protocols";
 import type { Model, Provider } from "../types";
 import { createStaticModel, updateModelMetadata } from "./model-requests";
 
 type Protocol = Provider["protocol"];
-type Metadata = components["schemas"]["MetadataInput"];
-type MetadataField =
-  | "display_name"
-  | "context_length"
-  | "input_modalities"
-  | "reasoning_levels"
-  | "visible"
-  | "priority"
-  | "protocol";
+const MODEL_LIMITS = ["context_length", "max_input_tokens", "max_output_tokens"] as const;
+const CODEX_LIMITS = ["codex_context_window", "codex_max_context_window"] as const;
+const LIMITS = [...MODEL_LIMITS, ...CODEX_LIMITS] as const;
+type Limit = (typeof LIMITS)[number];
 
 const MODALITY_OPTIONS = [
   { id: "text", label: "文本" },
   { id: "image", label: "图片" },
+  { id: "pdf", label: "PDF" },
+  { id: "audio", label: "音频" },
+  { id: "video", label: "视频" },
 ] as const;
 
-const REASONING_OPTIONS = ["none", "minimal", "low", "medium", "high", "xhigh"] as const;
+const REASONING_OPTIONS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 export function ModelEditor({
   model,
@@ -49,7 +53,10 @@ export function ModelEditor({
   const reasoningLabel = useId();
   const [nativeId, setNativeId] = useState(model?.native_model_id ?? "");
   const [displayName, setDisplayName] = useState(model?.display_name ?? "");
-  const [context, setContext] = useState(model?.context_length?.toString() ?? "");
+  const [limits, setLimits] = useState(() =>
+    Object.fromEntries(LIMITS.map((field) => [field, model?.[field]?.toString() ?? ""])),
+  );
+  const [supportsReasoning, setSupportsReasoning] = useState(model?.supports_reasoning ?? null);
   const [protocolOverride, setProtocolOverride] = useState<Protocol | "">(model?.protocol ?? "");
   const [modalities, setModalities] = useState<string[]>(
     model ? [...model.input_modalities] : ["text"],
@@ -58,8 +65,40 @@ export function ModelEditor({
   const [visible, setVisible] = useState(model?.visible ?? true);
   const [priority, setPriority] = useState(model?.priority.toString() ?? "0");
   const [dirty, setDirty] = useState<Set<MetadataField>>(new Set());
+  const additionalLevels = reasoning.filter((level) => !REASONING_OPTIONS.includes(level));
 
   const markDirty = (field: MetadataField) => setDirty((previous) => new Set(previous).add(field));
+
+  function label(field: MetadataField) {
+    if (!model) return fieldNames[field];
+    return (
+      <>
+        {fieldNames[field]}
+        <Text ml="2" size="1" color="gray" weight="regular">
+          {dirty.has(field) ? "待保存" : sourceLabels[model.field_sources[field]]}
+        </Text>
+      </>
+    );
+  }
+
+  function limitField(field: Limit) {
+    return (
+      <Field key={field} label={label(field)}>
+        <TextField.Root
+          type="number"
+          min="1"
+          step="1"
+          placeholder="未知"
+          value={limits[field]}
+          onChange={(event) => {
+            setLimits({ ...limits, [field]: event.target.value });
+            markDirty(field);
+          }}
+          aria-label={fieldNames[field]}
+        />
+      </Field>
+    );
+  }
 
   const toggleItem = (
     list: string[],
@@ -76,12 +115,17 @@ export function ModelEditor({
     mutationFn: async () => {
       const metadata: Metadata = {};
       if (!model || dirty.has("display_name")) metadata.display_name = displayName.trim() || null;
-      if (!model || dirty.has("context_length"))
-        metadata.context_length = context.trim() ? Number(context) : null;
+      for (const field of LIMITS) {
+        if (!model || dirty.has(field))
+          metadata[field] = limits[field] ? Number(limits[field]) : null;
+      }
+      if (!model || dirty.has("supports_reasoning"))
+        metadata.supports_reasoning = supportsReasoning;
       if (!model || dirty.has("protocol")) metadata.protocol = protocolOverride || null;
       if (!model || dirty.has("input_modalities"))
         metadata.input_modalities = modalities.length ? modalities : ["text"];
-      if (!model || dirty.has("reasoning_levels")) metadata.reasoning_levels = reasoning;
+      if (supportsReasoning !== false && (!model || dirty.has("reasoning_levels")))
+        metadata.reasoning_levels = reasoning;
       if (!model || dirty.has("visible")) metadata.visible = visible;
       if (!model || dirty.has("priority")) metadata.priority = Number(priority);
 
@@ -105,7 +149,7 @@ export function ModelEditor({
         if (!open && !save.isPending) onClose();
       }}
     >
-      <Dialog.Content maxWidth="480px" aria-describedby={undefined}>
+      <Dialog.Content maxWidth="640px" aria-describedby={undefined}>
         <Dialog.Title>{model ? "编辑模型" : "添加静态模型"}</Dialog.Title>
         <form
           onSubmit={(event) => {
@@ -117,45 +161,31 @@ export function ModelEditor({
             <ErrorNotice error={save.error} />
 
             {!model && (
-              <Field label="模型 ID">
+              <Field label={modelIdLabel}>
                 <TextField.Root
                   required
                   placeholder="例如 gemini-2.5-pro"
                   value={nativeId}
                   onChange={(event) => setNativeId(event.target.value)}
-                  aria-label="模型 ID"
+                  aria-label={modelIdLabel}
                 />
               </Field>
             )}
 
-            <Field label="显示名称">
-              <TextField.Root
-                value={displayName}
-                placeholder={nativeId || "留空使用模型 ID"}
-                onChange={(event) => {
-                  setDisplayName(event.target.value);
-                  markDirty("display_name");
-                }}
-                aria-label="显示名称"
-              />
-            </Field>
-
-            <Grid columns="2" gap="3">
-              <Field label="上下文长度">
+            <Grid columns={{ initial: "1", xs: "2fr 1fr" }} gap="3">
+              <Field label={label("display_name")}>
                 <TextField.Root
-                  type="number"
-                  min="1"
-                  step="1"
-                  placeholder="留空为未知"
-                  value={context}
+                  value={displayName}
+                  placeholder={nativeId || "留空使用模型 ID"}
                   onChange={(event) => {
-                    setContext(event.target.value);
-                    markDirty("context_length");
+                    setDisplayName(event.target.value);
+                    markDirty("display_name");
                   }}
-                  aria-label="上下文长度"
+                  aria-label={fieldNames.display_name}
                 />
               </Field>
-              <Field label="排序优先级">
+
+              <Field label={label("priority")}>
                 <TextField.Root
                   type="number"
                   step="1"
@@ -165,45 +195,70 @@ export function ModelEditor({
                     setPriority(event.target.value);
                     markDirty("priority");
                   }}
-                  aria-label="排序优先级"
+                  aria-label={fieldNames.priority}
                 />
               </Field>
             </Grid>
 
-            {providerKind !== "chatgpt" && (
-              <Field label="出站协议覆盖" hint="默认继承提供商协议，多协议聚合接口可按模型指定">
+            <Grid columns={{ initial: "1", xs: "3" }} gap="3">
+              {MODEL_LIMITS.map(limitField)}
+            </Grid>
+            <Grid columns={{ initial: "1", xs: "2" }} gap="3">
+              {CODEX_LIMITS.map(limitField)}
+            </Grid>
+
+            <Grid columns={{ initial: "1", xs: "2" }} gap="3">
+              {providerKind !== "chatgpt" && (
+                <Field label={label("protocol")}>
+                  <Select.Root
+                    value={protocolOverride || "__inherit__"}
+                    onValueChange={(value) => {
+                      if (value === "__inherit__") {
+                        setProtocolOverride("");
+                        markDirty("protocol");
+                      } else if (isProtocol(value)) {
+                        setProtocolOverride(value);
+                        markDirty("protocol");
+                      }
+                    }}
+                  >
+                    <Select.Trigger aria-label={fieldNames.protocol} />
+                    <Select.Content position="popper">
+                      <Select.Item value="__inherit__">
+                        继承提供商（{protocols[providerProtocol]}）
+                      </Select.Item>
+                      {Object.keys(protocols)
+                        .filter(isProtocol)
+                        .map((value) => (
+                          <Select.Item key={value} value={value}>
+                            {protocols[value]}
+                          </Select.Item>
+                        ))}
+                    </Select.Content>
+                  </Select.Root>
+                </Field>
+              )}
+              <Field label={label("supports_reasoning")}>
                 <Select.Root
-                  value={protocolOverride || "__inherit__"}
+                  value={supportsReasoning === null ? "unknown" : String(supportsReasoning)}
                   onValueChange={(value) => {
-                    if (value === "__inherit__") {
-                      setProtocolOverride("");
-                      markDirty("protocol");
-                    } else if (isProtocol(value)) {
-                      setProtocolOverride(value);
-                      markDirty("protocol");
-                    }
+                    setSupportsReasoning(value === "unknown" ? null : value === "true");
+                    markDirty("supports_reasoning");
                   }}
                 >
-                  <Select.Trigger aria-label="出站协议覆盖" />
+                  <Select.Trigger aria-label={fieldNames.supports_reasoning} />
                   <Select.Content position="popper">
-                    <Select.Item value="__inherit__">
-                      继承提供商（{protocols[providerProtocol]}）
-                    </Select.Item>
-                    {Object.keys(protocols)
-                      .filter(isProtocol)
-                      .map((value) => (
-                        <Select.Item key={value} value={value}>
-                          {protocols[value]}
-                        </Select.Item>
-                      ))}
+                    <Select.Item value="unknown">未知</Select.Item>
+                    <Select.Item value="true">支持</Select.Item>
+                    <Select.Item value="false">不支持</Select.Item>
                   </Select.Content>
                 </Select.Root>
               </Field>
-            )}
+            </Grid>
 
             <div className="field">
               <Text id={modalitiesLabel} size="2" weight="medium">
-                输入模态
+                {label("input_modalities")}
               </Text>
               <div className="chip-group" role="group" aria-labelledby={modalitiesLabel}>
                 {MODALITY_OPTIONS.map((item) => {
@@ -226,35 +281,44 @@ export function ModelEditor({
               </div>
             </div>
 
-            <div className="field">
-              <Text id={reasoningLabel} size="2" weight="medium">
-                推理档位
-              </Text>
-              <div className="chip-group" role="group" aria-labelledby={reasoningLabel}>
-                {REASONING_OPTIONS.map((level) => {
-                  const active = reasoning.includes(level);
-                  return (
-                    <button
-                      key={level}
-                      type="button"
-                      aria-pressed={active}
-                      className={`chip-toggle${active ? " active" : ""}`}
-                      onClick={() => toggleItem(reasoning, level, setReasoning, "reasoning_levels")}
-                    >
-                      {active && <Check size={12} />}
-                      {level}
-                    </button>
-                  );
-                })}
+            {supportsReasoning !== false && (
+              <div className="field">
+                <Text id={reasoningLabel} size="2" weight="medium">
+                  {label("reasoning_levels")}
+                </Text>
+                <div className="chip-group" role="group" aria-labelledby={reasoningLabel}>
+                  {REASONING_OPTIONS.map((level) => {
+                    const active = reasoning.includes(level);
+                    return (
+                      <button
+                        key={level}
+                        type="button"
+                        aria-pressed={active}
+                        className={`chip-toggle${active ? " active" : ""}`}
+                        onClick={() =>
+                          toggleItem(reasoning, level, setReasoning, "reasoning_levels")
+                        }
+                      >
+                        {active && <Check size={12} />}
+                        {level}
+                      </button>
+                    );
+                  })}
+                </div>
+                {additionalLevels.length > 0 && (
+                  <Text size="1" color="gray">
+                    保留其他档位：{additionalLevels.join(" · ")}
+                  </Text>
+                )}
               </div>
-            </div>
+            )}
 
             <Flex justify="between" align="center">
               <Text size="2" weight="medium">
-                向客户端展示
+                {label("visible")}
               </Text>
               <Switch
-                aria-label="向客户端展示"
+                aria-label={fieldNames.visible}
                 checked={visible}
                 onCheckedChange={(checked) => {
                   setVisible(checked);

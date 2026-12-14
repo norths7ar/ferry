@@ -383,9 +383,12 @@ def _provider(models: list[ModelRecord], base_url: str) -> dict[str, JsonValue]:
         }
         if model.context_length is not None and model.context_length > 0:
             row["contextWindow"] = model.context_length
+        if model.max_output_tokens is not None and model.max_output_tokens > 0:
+            row["maxTokens"] = model.max_output_tokens
+        # Declaring "off" changes requests with no explicit effort in pi-ai.
         efforts: dict[str, JsonValue] = {
             level: level
-            for level in ("low", "medium", "high", "xhigh", "max")
+            for level in ("minimal", "low", "medium", "high", "xhigh", "max")
             if level in model.reasoning_levels
         }
         if efforts:

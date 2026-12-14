@@ -8,6 +8,7 @@ from backend.storage import ProviderRecord
 
 from .http import OutboundHTTP, ProviderRequestError
 from .registry import CatalogFormat, catalog_format, discovery_url
+from .selection import supported
 
 _JSON_OBJECT = TypeAdapter(dict[str, JsonValue])
 
@@ -17,6 +18,11 @@ class DiscoveredModel:
     native_model_id: str
     display_name: str | None = None
     context_length: int | None = None
+    max_input_tokens: int | None = None
+    max_output_tokens: int | None = None
+    supports_reasoning: bool | None = None
+    codex_context_window: int | None = None
+    codex_max_context_window: int | None = None
     input_modalities: tuple[str, ...] | None = None
     reasoning_levels: tuple[str, ...] | None = None
     visible: bool | None = None
@@ -29,6 +35,11 @@ def _text(value: JsonValue | None) -> str | None:
 
 def _integer(value: JsonValue | None) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _tokens(value: JsonValue | None) -> int | None:
+    number = _integer(value)
+    return number if number and number > 0 else None
 
 
 def _strings(value: JsonValue | None) -> tuple[str, ...] | None:
@@ -63,11 +74,20 @@ def _row_model(row: dict[str, JsonValue], format_: CatalogFormat) -> DiscoveredM
                 if isinstance(item, dict)
                 if (effort := _text(item.get("effort"))) is not None
             )
-    context = _integer(row.get("context_length"))
-    if context is None:
-        context = _integer(row.get("context_window"))
+    context = _tokens(row.get("context_length"))
+    window = _tokens(row.get("context_window"))
+    max_window = _tokens(row.get("max_context_window"))
+    max_input = _tokens(row.get("max_input_tokens"))
+    max_output = _tokens(row.get("max_output_tokens"))
+    reasoning = row.get("supports_reasoning")
+    if not isinstance(reasoning, bool):
+        reasoning = True if levels else None
     if format_ == "google":
-        context = _integer(row.get("inputTokenLimit"))
+        max_input = _tokens(row.get("inputTokenLimit")) or max_input
+        max_output = _tokens(row.get("outputTokenLimit")) or max_output
+        context = context or max_input
+    elif format_ != "chatgpt":
+        context = context or max_window or window
     visible = row.get("visible")
     display_name = _text(row.get("display_name")) or _text(row.get("displayName"))
     if format_ != "google":
@@ -76,6 +96,11 @@ def _row_model(row: dict[str, JsonValue], format_: CatalogFormat) -> DiscoveredM
         native_model_id=model_id,
         display_name=display_name,
         context_length=context,
+        max_input_tokens=max_input,
+        max_output_tokens=max_output,
+        supports_reasoning=reasoning,
+        codex_context_window=window if format_ == "chatgpt" else None,
+        codex_max_context_window=max_window if format_ == "chatgpt" else None,
         input_modalities=_strings(row.get("input_modalities")),
         reasoning_levels=levels,
         visible=visible if isinstance(visible, bool) else None,
@@ -113,7 +138,7 @@ class ModelDiscovery:
                 if not isinstance(row, dict):
                     raise ProviderRequestError("Upstream model entry is not an object")
                 model = _row_model(row, format_)
-                if model is not None:
+                if model is not None and supported(provider.kind, model.native_model_id, row):
                     models[model.native_model_id] = model
             if format_ == "google":
                 token = payload.get("nextPageToken")

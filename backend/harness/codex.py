@@ -204,15 +204,20 @@ def catalog_models(models: list[ModelRecord]) -> list[ModelRecord]:
 def _catalog(models: list[ModelRecord]) -> str:
     rows: list[dict[str, JsonValue]] = []
     for priority, model in enumerate(catalog_models(models)):
+        # The client's default and upper bound can both be below the API capacity.
+        maximum = model.codex_max_context_window or model.context_length
+        if maximum and model.context_length:
+            maximum = min(maximum, model.context_length)
+        window = model.codex_context_window or maximum
+        if window and maximum:
+            window = min(window, maximum)
         rows.append(
             {
                 "slug": model.route_id,
                 "display_name": model.display_name,
                 "description": f"Ferry · {model.provider_id}",
                 "supported_reasoning_levels": [
-                    {"effort": effort, "description": effort}
-                    for effort in model.reasoning_levels
-                    if effort in {"none", "minimal", "low", "medium", "high", "xhigh"}
+                    {"effort": effort, "description": effort} for effort in model.reasoning_levels
                 ],
                 "shell_type": "unified_exec",
                 "visibility": "list",
@@ -230,8 +235,8 @@ def _catalog(models: list[ModelRecord]) -> str:
                 "input_modalities": [
                     value for value in model.input_modalities if value in {"text", "image"}
                 ],
-                "context_window": model.context_length,
-                "max_context_window": model.context_length,
+                "context_window": window,
+                "max_context_window": maximum,
             }
         )
     return json.dumps({"models": rows}, ensure_ascii=False, indent=2) + "\n"

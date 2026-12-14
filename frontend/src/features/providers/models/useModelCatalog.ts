@@ -7,7 +7,7 @@ import {
   deleteModel,
   overrideLabel,
   providerModelsQuery,
-  updateModelMetadata,
+  updateModelVisibility,
 } from "./model-requests";
 
 export function useModelCatalog(
@@ -16,14 +16,12 @@ export function useModelCatalog(
 ) {
   const invalidate = useInvalidateProviderData();
   const models = useQuery(providerModelsQuery(providerId));
-  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Model | "new" | null>(null);
   const [resetting, setResetting] = useState<Model | null>(null);
   const [deleting, setDeleting] = useState<Model | null>(null);
 
   const visibility = useMutation({
-    mutationFn: ({ model, visible }: { model: Model; visible: boolean }) =>
-      updateModelMetadata({ route_id: model.route_id, metadata: { visible } }),
+    mutationFn: updateModelVisibility,
     onSuccess: invalidate,
   });
 
@@ -46,20 +44,8 @@ export function useModelCatalog(
     },
   });
 
-  const keyword = search.trim().toLowerCase();
-  const filtered = (models.data ?? []).filter(
-    (model) =>
-      !keyword ||
-      [model.display_name, model.native_model_id, model.route_id].some((value) =>
-        value.toLowerCase().includes(keyword),
-      ),
-  );
-
   return {
     models,
-    filtered,
-    search,
-    setSearch,
     editing,
     setEditing,
     resetting,

@@ -26,6 +26,11 @@ class ModelRecord:
     visible: bool = True
     priority: int = 0
     protocol: str | None = None
+    max_input_tokens: int | None = None
+    max_output_tokens: int | None = None
+    supports_reasoning: bool | None = None
+    codex_context_window: int | None = None
+    codex_max_context_window: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

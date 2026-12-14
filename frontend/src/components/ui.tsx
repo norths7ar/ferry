@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertDialog, Badge, Box, Callout, Flex, Spinner, Table, Text } from "@radix-ui/themes";
 import { AlertCircle, Inbox } from "lucide-react";
 import { ApiError } from "../api/client";
+import { fieldNames, modelIdLabel } from "../lib/model-fields";
 
 export function WorkSurface({
   children,
@@ -18,7 +19,7 @@ export function Field({
   hint,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   hint?: string;
   children: ReactNode;
 }) {
@@ -35,6 +36,7 @@ export function Field({
   );
 }
 
+const metadataLabels: Record<string, string> = fieldNames;
 const fieldLabels: Record<string, string> = {
   body: "表单",
   query: "筛选",
@@ -48,14 +50,13 @@ const fieldLabels: Record<string, string> = {
   route_id: "模型路由",
   target_dir: "目标目录",
   callback_url: "回调地址",
-  context_length: "上下文长度",
   start: "开始时间",
   end: "结束时间",
   metadata: "模型信息",
   options: "接入设置",
   roles: "角色",
   description: "说明",
-  native_model_id: "模型 ID",
+  native_model_id: modelIdLabel,
 };
 
 export function ErrorNotice({ error }: { error: unknown }) {
@@ -71,9 +72,11 @@ export function ErrorNotice({ error }: { error: unknown }) {
           error.detail.fields?.map((field, index) => (
             <Text as="span" style={{ display: "block" }} size="1" key={index}>
               {field.loc
-                .map((part) =>
-                  typeof part === "number" ? String(part + 1) : fieldLabels[part] || "字段",
-                )
+                .map((part, i, path) => {
+                  if (typeof part === "number") return String(part + 1);
+                  const labels = path[i - 1] === "metadata" ? metadataLabels : fieldLabels;
+                  return labels[part] || "字段";
+                })
                 .join(" · ")}
               ：{field.message}
             </Text>

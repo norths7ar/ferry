@@ -6,6 +6,7 @@ import hashlib
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -13,6 +14,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.config import RuntimeConfig
+from backend.protocols.requests import responses_efforts
 from backend.providers.registry import validate_provider
 from backend.storage import ModelRecord, Storage
 
@@ -144,7 +146,18 @@ class HarnessManager:
                 validate_provider(provider)
             except ValueError:
                 continue
-            result.append(model)
+            protocol = (
+                provider.protocol
+                if provider.kind == "chatgpt"
+                else model.protocol or provider.protocol
+            )
+            allowed = responses_efforts(protocol)
+            levels = tuple(
+                level
+                for level in model.reasoning_levels
+                if model.supports_reasoning is not False and level in allowed
+            )
+            result.append(replace(model, reasoning_levels=levels))
         return result
 
     def _base_url(self) -> str:

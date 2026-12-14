@@ -2,23 +2,21 @@
 
 from __future__ import annotations
 
-import json
-import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal
 
 import httpx
 
+from backend.metadata_cache import REFRESH_INTERVAL, MetadataCache
 from backend.providers.registry import PROTOCOLS, Protocol
 from backend.storage import MetadataPatch
 
 MODELS_DEV_API_URL = "https://models.dev/api.json"
 CACHE_SCHEMA_VERSION = 1
-STALE_AFTER_DAYS = 14
-_MAX_CATALOG_BYTES = 16 * 1024 * 1024
-_FETCH_TIMEOUT = httpx.Timeout(connect=5.0, read=12.0, write=5.0, pool=5.0)
+STALE_AFTER = timedelta(hours=24)
 
 MatchScope = Literal["none", "provider", "cross_provider"]
 
@@ -49,13 +47,21 @@ class ModelsDevEntry:
     model_id: str
     display_name: str = ""
     context_length: int | None = None
+    max_input_tokens: int | None = None
+    max_output_tokens: int | None = None
+    supports_reasoning: bool | None = None
     input_modalities: tuple[str, ...] = ()
     protocol: Protocol | None = None
     match_scope: MatchScope = "provider"
 
 
 def _as_dict(value: object) -> dict[str, object] | None:
-    return cast(dict[str, object], value) if isinstance(value, dict) else None
+    return value if isinstance(value, dict) else None
+
+
+def _unique[T](values: Iterable[T | None]) -> T | None:
+    known = {value for value in values if value is not None}
+    return next(iter(known)) if len(known) == 1 else None
 
 
 def _get_str(obj: dict[str, object], key: str) -> str | None:
@@ -115,8 +121,7 @@ def compact_models_dev_payload(
             model_id = (_get_str(model_obj, "id") or model_key).strip()
             if not model_id:
                 continue
-            limit_obj = _as_dict(model_obj.get("limit"))
-            context_length = _positive_int(limit_obj.get("context") if limit_obj else None)
+            limits = _as_dict(model_obj.get("limit")) or {}
             modalities_obj = _as_dict(model_obj.get("modalities"))
             input_modalities = _parse_modalities(
                 modalities_obj.get("input") if modalities_obj else None
@@ -126,18 +131,25 @@ def compact_models_dev_payload(
             model_npm = _get_str(model_provider, "npm") if model_provider else None
             protocol = _protocol_from_npm(model_npm)
             name = (_get_str(model_obj, "name") or "").strip()
-            if not (context_length or input_modalities or protocol or name):
-                continue
             entry: dict[str, object] = {}
             if name:
                 entry["name"] = name
-            if context_length is not None:
-                entry["context_length"] = context_length
+            for key, field in (
+                ("context", "context_length"),
+                ("input", "max_input_tokens"),
+                ("output", "max_output_tokens"),
+            ):
+                if (limit := _positive_int(limits.get(key))) is not None:
+                    entry[field] = limit
+            reasoning = model_obj.get("reasoning")
+            if isinstance(reasoning, bool):
+                entry["supports_reasoning"] = reasoning
             if input_modalities:
                 entry["input_modalities"] = list(input_modalities)
             if protocol is not None:
                 entry["protocol"] = protocol
-            models_out[model_id] = entry
+            if entry:
+                models_out[model_id] = entry
         if models_out:
             providers_out[provider_id] = models_out
 
@@ -149,7 +161,9 @@ def compact_models_dev_payload(
     }
 
 
-def _is_stale(fetched_at: str | None, *, now: datetime | None = None) -> bool:
+def _is_stale(
+    fetched_at: str | None, *, age: timedelta = STALE_AFTER, now: datetime | None = None
+) -> bool:
     if not fetched_at:
         return True
     try:
@@ -159,7 +173,7 @@ def _is_stale(fetched_at: str | None, *, now: datetime | None = None) -> bool:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=UTC)
     current = now or datetime.now(UTC)
-    return current - parsed >= timedelta(days=STALE_AFTER_DAYS)
+    return current < parsed or current - parsed >= age
 
 
 def _strip_prefix(model_id: str) -> str:
@@ -179,10 +193,14 @@ def _decode_entry(
         if match_scope == "provider" and raw_proto is not None
         else None
     )
+    reasoning = obj.get("supports_reasoning")
     return ModelsDevEntry(
         model_id=model_id,
         display_name=_get_str(obj, "name") or "",
         context_length=_positive_int(obj.get("context_length")),
+        max_input_tokens=_positive_int(obj.get("max_input_tokens")),
+        max_output_tokens=_positive_int(obj.get("max_output_tokens")),
+        supports_reasoning=reasoning if isinstance(reasoning, bool) else None,
         input_modalities=_parse_modalities(obj.get("input_modalities")),
         protocol=protocol,
         match_scope=match_scope,
@@ -251,21 +269,19 @@ class ModelsDevSnapshot:
                 matches.append(_decode_entry(matched_id, obj, match_scope="cross_provider"))
         if not matches:
             return None
-        contexts = {m.context_length for m in matches if m.context_length is not None}
-        names = {m.display_name for m in matches if m.display_name}
-        modalities = {m.input_modalities for m in matches if m.input_modalities}
-        ctx = next(iter(contexts)) if len(contexts) == 1 else None
-        name = next(iter(names)) if len(names) == 1 else ""
-        mods = next(iter(modalities)) if len(modalities) == 1 else ()
-        if ctx is None and not name and not mods:
-            return None
-        return ModelsDevEntry(
+        combined = ModelsDevEntry(
             model_id=cleaned,
-            display_name=name,
-            context_length=ctx,
-            input_modalities=mods,
-            protocol=None,
+            display_name=_unique(m.display_name for m in matches if m.display_name) or "",
+            context_length=_unique(m.context_length for m in matches),
+            max_input_tokens=_unique(m.max_input_tokens for m in matches),
+            max_output_tokens=_unique(m.max_output_tokens for m in matches),
+            supports_reasoning=_unique(m.supports_reasoning for m in matches),
+            input_modalities=_unique(m.input_modalities for m in matches if m.input_modalities)
+            or (),
             match_scope="cross_provider",
+        )
+        return (
+            combined if combined != ModelsDevEntry(cleaned, match_scope="cross_provider") else None
         )
 
 
@@ -275,6 +291,12 @@ def patch_from_entry(entry: ModelsDevEntry, *, allow_protocol: bool) -> Metadata
         payload["display_name"] = entry.display_name
     if entry.context_length is not None:
         payload["context_length"] = entry.context_length
+    if entry.max_input_tokens is not None:
+        payload["max_input_tokens"] = entry.max_input_tokens
+    if entry.max_output_tokens is not None:
+        payload["max_output_tokens"] = entry.max_output_tokens
+    if entry.supports_reasoning is not None:
+        payload["supports_reasoning"] = entry.supports_reasoning
     if entry.input_modalities:
         payload["input_modalities"] = entry.input_modalities
     if allow_protocol and entry.protocol is not None:
@@ -282,57 +304,30 @@ def patch_from_entry(entry: ModelsDevEntry, *, allow_protocol: bool) -> Metadata
     return MetadataPatch.model_validate(payload)
 
 
-class ModelsDevCache:
-    """Manage a local JSON cache of models.dev metadata inside data_dir."""
+class ModelsDevCache(MetadataCache[ModelsDevSnapshot]):
+    """Refresh daily, or earlier when discovery returns an unknown model."""
 
     def __init__(self, data_dir: Path, client: httpx.AsyncClient) -> None:
-        self.path = data_dir / "models-dev-cache.json"
-        self.client = client
-        self._snapshot: ModelsDevSnapshot | None = None
+        super().__init__(data_dir / "models-dev-cache.json", client, MODELS_DEV_API_URL)
 
-    def load(self) -> ModelsDevSnapshot | None:
-        if self._snapshot is not None:
-            return self._snapshot
-        if not self.path.is_file():
-            return None
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except OSError, json.JSONDecodeError:
-            return None
-        doc = _as_dict(raw)
-        if doc is None or doc.get("schema_version") != CACHE_SCHEMA_VERSION:
-            return None
-        self._snapshot = ModelsDevSnapshot(doc)
-        return self._snapshot
+    def _compact(self, payload: dict[str, object], fetched_at: str) -> dict[str, object]:
+        return compact_models_dev_payload(payload, fetched_at=fetched_at)
 
-    async def refresh(self) -> ModelsDevSnapshot:
-        response = await self.client.get(MODELS_DEV_API_URL, timeout=_FETCH_TIMEOUT)
-        response.raise_for_status()
-        if len(response.content) > _MAX_CATALOG_BYTES:
-            raise ValueError("models.dev response exceeded size limit")
-        raw = json.loads(response.content.decode("utf-8"))
-        raw_obj = _as_dict(raw)
-        if raw_obj is None:
-            raise ValueError("models.dev payload is not a JSON object")
-        fetched_at = datetime.now(UTC).isoformat()
-        compact = compact_models_dev_payload(raw_obj, fetched_at=fetched_at)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = self.path.with_suffix(".json.tmp")
-        temp_path.write_text(
-            json.dumps(compact, ensure_ascii=False, separators=(",", ":")),
-            encoding="utf-8",
-        )
-        os.replace(temp_path, self.path)
-        snapshot = ModelsDevSnapshot(compact)
-        self._snapshot = snapshot
+    def _decode(self, doc: dict[str, object]) -> ModelsDevSnapshot:
+        if doc.get("schema_version") != CACHE_SCHEMA_VERSION:
+            raise ValueError("Unknown models.dev cache schema")
+        snapshot = ModelsDevSnapshot(doc)
+        if not snapshot.by_provider:
+            raise ValueError("Empty models.dev catalog")
         return snapshot
 
-    async def ensure_fresh(self) -> ModelsDevSnapshot | None:
-        """Return a fresh snapshot, refreshing best-effort when missing or stale."""
-        current = self.load()
-        if current is not None and not _is_stale(current.fetched_at):
-            return current
-        try:
-            return await self.refresh()
-        except Exception:
-            return current
+    async def ensure_fresh(
+        self, provider_kind: str, model_ids: set[str]
+    ) -> ModelsDevSnapshot | None:
+        def needs_refresh(snapshot: ModelsDevSnapshot) -> bool:
+            return snapshot.stale or (
+                _is_stale(snapshot.fetched_at, age=REFRESH_INTERVAL)
+                and any(snapshot.lookup(provider_kind, model_id) is None for model_id in model_ids)
+            )
+
+        return await self._ensure(needs_refresh)

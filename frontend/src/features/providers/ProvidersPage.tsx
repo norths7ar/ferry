@@ -98,7 +98,6 @@ export function ProvidersPage() {
             canAdd={!!presets.data}
             onSelect={(id) => {
               setSelectedId(id);
-              catalog.setSearch("");
               setNotice("");
             }}
             onAdd={() => setEditingProvider("new")}
@@ -123,7 +122,11 @@ export function ProvidersPage() {
               />
 
               <hr className="section-divider" />
-              <ProviderModelCatalog catalog={catalog} provider={activeProvider} />
+              <ProviderModelCatalog
+                key={activeProvider.id}
+                catalog={catalog}
+                provider={activeProvider}
+              />
             </WorkSurface>
           )}
         </div>

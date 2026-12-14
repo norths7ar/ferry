@@ -21,6 +21,7 @@ from backend.frontend import mount_frontend
 from backend.gateway import Gateway, build_router
 from backend.models_dev import ModelsDevCache
 from backend.providers import ModelDiscovery, OutboundHTTP
+from backend.providers.openai_metadata import CodexCatalogCache
 from backend.storage import Storage
 
 SERVICE_ID = "ferry"
@@ -50,7 +51,10 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
                 application.state.outbound = outbound
                 discovery = ModelDiscovery(outbound)
                 models_dev = ModelsDevCache(runtime_config.data_dir, client)
-                application.state.catalog = ModelCatalog(storage, discovery, models_dev)
+                codex_catalog = CodexCatalogCache(runtime_config.data_dir, client)
+                application.state.catalog = ModelCatalog(
+                    storage, discovery, models_dev, codex_catalog
+                )
                 gateway = Gateway(storage, outbound)
                 resources.callback(gateway.close)
                 application.state.gateway = gateway

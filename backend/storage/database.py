@@ -11,39 +11,40 @@ from backend.storage.models import Models
 from backend.storage.records import HarnessRecord, ProviderRecord
 from backend.storage.requests import Requests
 
-SCHEMA_VERSION = 1
 _SCHEMA = (
-    """CREATE TABLE providers (
+    """CREATE TABLE IF NOT EXISTS providers (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
         protocol TEXT NOT NULL, base_url TEXT NOT NULL)""",
-    """CREATE TABLE credentials (
+    """CREATE TABLE IF NOT EXISTS credentials (
         provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
         name TEXT NOT NULL, protection TEXT NOT NULL, ciphertext BLOB NOT NULL,
         PRIMARY KEY (provider_id, name))""",
-    """CREATE TABLE models (
+    """CREATE TABLE IF NOT EXISTS models (
         route_id TEXT PRIMARY KEY,
         provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
         native_model_id TEXT NOT NULL, display_name TEXT NOT NULL,
         context_length INTEGER, input_modalities TEXT NOT NULL,
         reasoning_levels TEXT NOT NULL, visible INTEGER NOT NULL, priority INTEGER NOT NULL,
-        protocol TEXT)""",
-    """CREATE TABLE model_sources (
+        protocol TEXT, max_input_tokens INTEGER, max_output_tokens INTEGER,
+        supports_reasoning INTEGER, codex_context_window INTEGER, codex_max_context_window INTEGER)""",
+    """CREATE TABLE IF NOT EXISTS model_sources (
         route_id TEXT PRIMARY KEY REFERENCES models(route_id) ON DELETE CASCADE,
         manual TEXT NOT NULL, discovered TEXT NOT NULL,
-        static TEXT NOT NULL, listed INTEGER)""",
-    """CREATE TABLE harness_records (
+        static TEXT NOT NULL, listed INTEGER, models_dev TEXT NOT NULL DEFAULT '{}',
+        codex TEXT NOT NULL DEFAULT '{}', openai TEXT NOT NULL DEFAULT '{}')""",
+    """CREATE TABLE IF NOT EXISTS harness_records (
         id TEXT PRIMARY KEY, client TEXT NOT NULL, config_path TEXT NOT NULL,
         protected_snapshot BLOB NOT NULL, applied_at TEXT NOT NULL)""",
     # Historical observations survive deletion of a connection or its model catalog.
-    """CREATE TABLE requests (
+    """CREATE TABLE IF NOT EXISTS requests (
         id TEXT PRIMARY KEY, started_at TEXT NOT NULL, provider_id TEXT NOT NULL,
         model_id TEXT NOT NULL, status TEXT NOT NULL, duration_ms REAL NOT NULL,
         input_tokens INTEGER, output_tokens INTEGER, reasoning_tokens INTEGER,
         cached_input_tokens INTEGER, error_code TEXT)""",
-    "CREATE INDEX requests_started_at ON requests(started_at DESC, id DESC)",
-    "CREATE INDEX requests_provider_id_time ON requests(provider_id, started_at DESC, id DESC)",
-    "CREATE INDEX requests_model_id_time ON requests(model_id, started_at DESC, id DESC)",
-    "CREATE INDEX requests_status_time ON requests(status, started_at DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS requests_started_at ON requests(started_at DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS requests_provider_id_time ON requests(provider_id, started_at DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS requests_model_id_time ON requests(model_id, started_at DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS requests_status_time ON requests(status, started_at DESC, id DESC)",
 )
 
 
@@ -195,18 +196,9 @@ class Storage:
             mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
             if mode != "wal":
                 raise RuntimeError("Ferry storage requires SQLite WAL mode")
-            # Serialize schema initialization across concurrently starting processes.
             connection.execute("BEGIN IMMEDIATE")
-            version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version > SCHEMA_VERSION:
-                raise RuntimeError("Database schema is newer than this Ferry version")
-            if version == 0:
-                for statement in _SCHEMA:
-                    connection.execute(statement)
-                connection.execute("PRAGMA user_version=1")
-                version = 1
-            if version != SCHEMA_VERSION:
-                raise RuntimeError("Unsupported database schema version")
+            for statement in _SCHEMA:
+                connection.execute(statement)
             connection.commit()
             return cls(connection, path, protector)
         except BaseException:

@@ -289,6 +289,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/models/visibility": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set Model Visibility */
+    post: operations["set_model_visibility_api_models_visibility_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/overview": {
     parameters: {
       query?: never;
@@ -609,6 +626,17 @@ export interface components {
       /** Message */
       message: string;
     };
+    /** @enum {string} */
+    FieldSource:
+      | "manual"
+      | "discovered"
+      | "openai"
+      | "models_dev"
+      | "codex"
+      | "static"
+      | "default"
+      | "unlisted"
+      | "directory";
     /** FilePreview */
     FilePreview: {
       /**
@@ -727,6 +755,11 @@ export interface components {
     MetadataField:
       | "display_name"
       | "context_length"
+      | "max_input_tokens"
+      | "max_output_tokens"
+      | "supports_reasoning"
+      | "codex_context_window"
+      | "codex_max_context_window"
       | "input_modalities"
       | "reasoning_levels"
       | "visible"
@@ -734,8 +767,9 @@ export interface components {
       | "protocol";
     /** MetadataInput */
     MetadataInput: {
-      /** Context Length */
-      context_length?: number | null;
+      codex_context_window?: components["schemas"]["PositiveTokens"] | null;
+      codex_max_context_window?: components["schemas"]["PositiveTokens"] | null;
+      context_length?: components["schemas"]["PositiveTokens"] | null;
       /** Display Name */
       display_name?: string | null;
       /**
@@ -745,6 +779,8 @@ export interface components {
        *     ]
        */
       input_modalities?: components["schemas"]["NonemptyString"][];
+      max_input_tokens?: components["schemas"]["PositiveTokens"] | null;
+      max_output_tokens?: components["schemas"]["PositiveTokens"] | null;
       /**
        * Priority
        * @default 0
@@ -756,6 +792,8 @@ export interface components {
        * @default []
        */
       reasoning_levels?: components["schemas"]["NonemptyString"][];
+      /** Supports Reasoning */
+      supports_reasoning?: boolean | null;
       /**
        * Visible
        * @default true
@@ -767,6 +805,10 @@ export interface components {
      * @description Only explicitly supplied fields override a lower-priority metadata source.
      */
     MetadataPatch: {
+      /** Codex Context Window */
+      codex_context_window?: number | null;
+      /** Codex Max Context Window */
+      codex_max_context_window?: number | null;
       /** Context Length */
       context_length?: number | null;
       /** Display Name */
@@ -778,6 +820,10 @@ export interface components {
        *     ]
        */
       input_modalities?: string[];
+      /** Max Input Tokens */
+      max_input_tokens?: number | null;
+      /** Max Output Tokens */
+      max_output_tokens?: number | null;
       /**
        * Priority
        * @default 0
@@ -789,6 +835,8 @@ export interface components {
        * @default []
        */
       reasoning_levels?: string[];
+      /** Supports Reasoning */
+      supports_reasoning?: boolean | null;
       /**
        * Visible
        * @default true
@@ -799,12 +847,24 @@ export interface components {
     ModelProtocol: "openai-chat" | "openai-responses" | "anthropic" | "google-genai";
     /** ModelView */
     ModelView: {
+      /** Codex Context Window */
+      codex_context_window: number | null;
+      /** Codex Max Context Window */
+      codex_max_context_window: number | null;
       /** Context Length */
       context_length: number | null;
       /** Display Name */
       display_name: string;
+      /** Field Sources */
+      field_sources: {
+        [key: string]: components["schemas"]["FieldSource"];
+      };
       /** Input Modalities */
       input_modalities: string[];
+      /** Max Input Tokens */
+      max_input_tokens: number | null;
+      /** Max Output Tokens */
+      max_output_tokens: number | null;
       /** Native Model Id */
       native_model_id: string;
       /** Priority */
@@ -817,6 +877,8 @@ export interface components {
       /** Route Id */
       route_id: string;
       sources: components["schemas"]["SourceView"];
+      /** Supports Reasoning */
+      supports_reasoning: boolean | null;
       /** Visible */
       visible: boolean;
     };
@@ -846,6 +908,7 @@ export interface components {
       /** Shutting Down */
       shutting_down: boolean;
     };
+    PositiveTokens: number;
     /** PresetView */
     PresetView: {
       /**
@@ -986,10 +1049,13 @@ export interface components {
     };
     /** SourceView */
     SourceView: {
+      codex: components["schemas"]["MetadataPatch"];
       discovered: components["schemas"]["MetadataPatch"];
       /** Listed */
       listed: boolean | null;
       manual: components["schemas"]["MetadataPatch"];
+      models_dev: components["schemas"]["MetadataPatch"];
+      openai: components["schemas"]["MetadataPatch"];
       static: components["schemas"]["MetadataPatch"];
     };
     /** StaticModelInput */
@@ -997,6 +1063,17 @@ export interface components {
       metadata?: components["schemas"]["MetadataInput"];
       native_model_id: components["schemas"]["NonemptyString"];
       provider_id: components["schemas"]["NonemptyString"];
+    };
+    /** VisibilityInput */
+    VisibilityInput: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "show" | "hide" | "recommend";
+      provider_id: components["schemas"]["NonemptyString"];
+      /** Route Ids */
+      route_ids: components["schemas"]["NonemptyString"][];
     };
   };
   responses: never;
@@ -2780,6 +2857,111 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["StaticModelInput"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelView"][];
+        };
+      };
+      /** @description Invalid operation */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Provider authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Cross-origin management write rejected */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Resource not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflicting operation */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation failed; values are never echoed */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Internal operation failed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Upstream operation failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  set_model_visibility_api_models_visibility_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VisibilityInput"];
       };
     };
     responses: {

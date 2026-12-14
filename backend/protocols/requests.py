@@ -26,6 +26,19 @@ from .ir import (
     ToolResultBlock,
 )
 
+OPENAI_EFFORTS = frozenset({"none", "minimal", "low", "medium", "high", "xhigh", "max"})
+GOOGLE_EFFORTS = frozenset({"minimal", "low", "medium", "high"})
+ANTHROPIC_ADAPTIVE_EFFORTS = frozenset({"low", "medium", "high", "max"})
+
+
+def responses_efforts(protocol: str) -> frozenset[str]:
+    """Fixed Responses effort values that have a lossless target representation."""
+    if protocol == "google-genai":
+        return GOOGLE_EFFORTS
+    if protocol == "anthropic":
+        return ANTHROPIC_ADAPTIVE_EFFORTS | {"none"}
+    return OPENAI_EFFORTS
+
 
 def obj(value: JsonValue, label: str = "object") -> JsonObject:
     if not isinstance(value, dict):
@@ -768,7 +781,7 @@ def encode_request(protocol: Protocol, request: RequestIR, model: str) -> JsonOb
     elif request.reasoning_effort is not None:
         effort = request.reasoning_effort
         if protocol == "google-genai":
-            if effort not in {"minimal", "low", "medium", "high"}:
+            if effort not in GOOGLE_EFFORTS:
                 raise ProtocolError("Reasoning effort has no equivalent Google thinking level")
             generation["thinkingConfig"] = {
                 "thinkingLevel": effort.upper(),
@@ -777,14 +790,14 @@ def encode_request(protocol: Protocol, request: RequestIR, model: str) -> JsonOb
         elif protocol == "anthropic":
             if effort == "none":
                 body["thinking"] = {"type": "disabled"}
-            elif effort in {"low", "medium", "high", "max"}:
+            elif effort in ANTHROPIC_ADAPTIVE_EFFORTS:
                 body["thinking"] = {"type": "adaptive"}
                 body["output_config"] = {"effort": effort}
             elif effort == "auto":
                 body["thinking"] = {"type": "adaptive"}
             else:
                 raise ProtocolError("Reasoning effort has no equivalent Anthropic level")
-        elif effort in {"none", "minimal", "low", "medium", "high", "xhigh"}:
+        elif effort in OPENAI_EFFORTS:
             body["reasoning" if protocol == "openai-responses" else "reasoning_effort"] = (
                 {"effort": effort} if protocol == "openai-responses" else effort
             )

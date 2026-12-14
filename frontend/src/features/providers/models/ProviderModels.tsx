@@ -5,6 +5,10 @@ import { formatContext, formatNumber } from "../../../lib/format";
 import { protocols } from "../provider-protocols";
 import type { Model, Provider } from "../types";
 
+function showsReasoning(model: Model) {
+  return model.supports_reasoning ?? model.reasoning_levels.length > 0;
+}
+
 export function ProviderModels({
   models,
   provider,
@@ -64,8 +68,14 @@ export function ProviderModels({
                   视觉
                 </span>
               )}
-              {model.reasoning_levels.length > 0 && (
-                <Tooltip content={`档位：${model.reasoning_levels.join(" · ")}`}>
+              {showsReasoning(model) && (
+                <Tooltip
+                  content={
+                    model.reasoning_levels.length
+                      ? `档位：${model.reasoning_levels.join(" · ")}`
+                      : "支持推理，具体档位未知"
+                  }
+                >
                   <span className="model-capability">
                     <Brain size={13} />
                     推理
@@ -80,7 +90,7 @@ export function ProviderModels({
                 </Tooltip>
               )}
               {!model.input_modalities.includes("image") &&
-                !model.reasoning_levels.length &&
+                !showsReasoning(model) &&
                 (!model.protocol || model.protocol === provider.protocol) && (
                   <Text size="2" color="gray">
                     —
