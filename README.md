@@ -1,59 +1,44 @@
 # Ferry
 
-Ferry 是一个面向 Windows 本机的轻量多协议模型网关。它把多个模型提供商与独立 ChatGPT 订阅聚合在同一本机入口，为 Codex、DSH 等客户端提供统一接入、必要的跨协议转换、可逆的客户端配置托管与本地用量观测。
+Ferry 是运行在 Windows 本机的个人模型网关。你可以把多个提供商的凭据交给 Ferry 管理，让 Codex、DeepSeek Harness（DSH）和其他客户端通过一个本地地址使用它们。客户端选择模型和推理强度，Ferry 负责认证和必要的协议转换。
 
-## 为什么选择 Ferry
+支持 OpenAI API、ChatGPT 订阅、DeepSeek、MiMo、OpenCode Zen / Go、Google AI Studio 和自定义兼容端点。客户端可使用 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Messages；上游还支持 Google GenAI。工具调用、图片输入和续聊的兼容范围见[协议支持](docs/protocols.md)。
 
-- **本地优先，凭据不落明文**：所有配置、模型目录与请求记录存储在本地 SQLite 数据库中，API Key、OAuth 令牌与客户端配置快照均使用当前 Windows 用户的 DPAPI 加密保护，服务默认仅监听 `127.0.0.1`。
-- **客户端决定生成意图**：网关只处理连接、认证、必要兼容与观测，不擅自覆盖客户端的推理强度（effort）、不施加黑盒预算或消费阻断，也不做静默换模型。
-- **三入四出协议转换与单模型协议覆盖**：入站支持 OpenAI Chat Completions、OpenAI Responses 与 Anthropic Messages，出站额外支持 Google GenAI；聚合端点（如 OpenCode Zen / Go）支持按单模型覆盖出站协议，并可结合 `models.dev` 本地缓存自动补全上下文长度、输入模态与协议映射。
-- **可逆的客户端配置托管**：内置 Codex 与 DSH 接入适配，变更前先预览受影响的配置文件与字段摘要，按对应 revision 原子写入，并保留加密快照随时恢复原配置；检测到外部手动修改时拒绝盲目覆盖。
+## 从源码启动
 
-## 核心能力
-
-- **提供商与模型目录**：内置 OpenAI、ChatGPT 订阅（独立单账号 OAuth，不干扰 Codex 自身登录）、DeepSeek、MiMo、OpenCode Zen、OpenCode Go、Google AI Studio 与自定义兼容端点；保存 API Key 后自动触发连通性验证并拉取模型，元数据按 `手动 > 上游发现 > models.dev 缓存 > 默认` 合并。
-- **同源管理网页**：由同一 FastAPI 服务托管。打开默认进入**用量与错误**（`/`），也可通过顶部导航进入**提供商与模型**（`/providers`）或**客户端接入**（`/clients`）。
-- **独立后台生命周期**：提供 `python -m service` 启停与状态管理 CLI（`start` / `stop` / `restart` / `status`）与 `/health` 健康检查，不注册全局命令。
-
-## 快速开始
-
-### 环境准备
-
-- Windows 11，Python `3.14` 与 `uv`
-- 若需从源码构建管理网页，还需 Node.js `26.13.1` 与 `pnpm` `12.21.0`
-
-### 1. 安装依赖并构建前端
+在 Windows 11 上准备好 uv、Python 3.14、Node.js 和 pnpm。前端版本要求见 [package.json](frontend/package.json)。在仓库根目录用 PowerShell 执行：
 
 ```powershell
 uv sync --locked
-
-cd frontend
+Push-Location frontend
 pnpm install --frozen-lockfile
-pnpm generate:api
 pnpm build
+Pop-Location
+uv run --locked python -m service start
 ```
 
-没有 `frontend/dist` 时，网关与管理 API 仍可独立运行。
+打开 [Ferry 管理网页](http://127.0.0.1:18083)。网页和网关共用一个端口。未构建网页时仍可使用 API；如果在服务启动后才构建网页，请重启服务。
 
-### 2. 启动本机服务
+## 接入第一个模型
 
-```powershell
-uv run --locked python -m service start --json
-uv run --locked python -m service status
-uv run --locked python -m service restart --json
-uv run --locked python -m service stop --json
-```
+1. 在「提供商与模型」添加连接。使用 API Key 时，保存后会自动拉取模型。使用 ChatGPT 订阅时，在 Ferry 内单独授权，保留 Codex 原有登录。浏览器不能自动回调时，可粘贴完整回调地址或改用设备码。
+2. 在模型目录确认要用的型号。默认只展示可见模型；切换到「全部」可搜索并批量调整。OpenAI 首次发现会按系列推荐，后续刷新保留已有选择，新型号默认隐藏。「恢复推荐」会按当前目录重新计算推荐结果，覆盖手动选择，包括搜索结果以外的型号。
+3. 在「客户端接入」预览并应用配置。Codex 需要选择主模型，也可指定默认子代理模型。DSH 会新增或更新 Ferry 提供商，保留原默认模型。调整目录后，重新预览并应用才能更新客户端里的候选列表。
 
-默认监听 `http://127.0.0.1:18083`，打开浏览器即可管理提供商、模型目录、客户端接入与用量记录；健康检查位于 `/health`。运行数据默认保存在仓库根 `data/`。
+其他 OpenAI 兼容客户端可将基础地址设为 `http://127.0.0.1:18083/v1`，模型名使用 [模型列表](http://127.0.0.1:18083/v1/models) 返回的完整 ID。多个连接提供同名模型时，这个 ID 能明确指定使用哪个连接。
 
-## 进一步阅读
+## 运行与恢复
 
-- [产品范围](docs/product.md)：目标定位、使用流程与功能边界。
-- [架构设计](docs/architecture.md)：模块职责、协议处理、客户端适配与服务管理契约。
-- [提供商与认证](docs/providers.md)：预设连接、ChatGPT OAuth、`models.dev` 缓存与元数据合并。
-- [协议支持](docs/protocols.md)：三入四出协议矩阵、单模型协议覆盖、字段语义与续聊边界。
-- [管理 API](docs/management-api.md)：`/api/...` 接口契约与离线 OpenAPI 导出。
-- [Harness 接入](docs/harness.md)：Codex / DSH 托管范围、预览、可逆应用与冲突保护。
-- [前端开发](docs/frontend.md)：前端工具链、共享界面与离线类型生成。
-- [服务管理](docs/service-management.md)：运行参数、日志路径与生命周期 CLI 契约。
-- [开发约束](AGENTS.md)：协作者与 Agent 开发约束。
+在仓库根目录执行 `uv run --locked python -m service status` 查看状态，将 `status` 换成 `restart` 或 `stop` 可重启或停止服务。自定义端口或数据目录时，启停和查询需使用相同的 `--port`、`--data-dir` 参数。
+
+- **连接失败**：先检查[本机服务健康状态](http://127.0.0.1:18083/health)。健康检查不会调用上游。服务正常时，在「用量与错误」查看请求结果；启动问题可查看 `data/logs/`。
+- **恢复客户端**：停止 Ferry 后，客户端仍会指向本机。要撤销接入，请在服务运行时从「客户端接入」预览并恢复，再停止服务。若提示配置冲突，先核对在客户端中做过的修改。
+- **保留数据**：默认数据目录为仓库根下的 `data/`。凭据和客户端恢复快照由当前 Windows 用户的 DPAPI 保护，仅复制数据库到另一台电脑无法保证解密。删除数据目录前请先恢复客户端。
+
+Ferry 面向本机使用。管理接口可以修改连接和客户端配置，请勿将监听端口直接暴露到不受信任的网络。
+
+## 本地开发
+
+后端运行时可在 `frontend/` 执行 `pnpm dev`，开发服务器将 API 请求代理给本机后端。后端使用自定义地址时，通过 `VITE_API_PROXY` 指定代理目标。管理接口变更后执行 `pnpm generate:api`，从后端离线生成 TypeScript 类型。
+
+设计取舍见[架构设计](docs/architecture.md)，协议转换和使用限制见[协议支持](docs/protocols.md)。
