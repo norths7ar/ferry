@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Popover, TextField } from "@radix-ui/themes";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays } from "lucide-react";
+import { CalendarPanel } from "./CalendarPanel";
 import "./time-range-filter.css";
 
 export type TimeRange = "1h" | "24h" | "7d" | "30d" | "all" | "custom";
@@ -13,11 +14,6 @@ const presets = [
   ["30d", "30 天"],
   ["all", "全部"],
 ] as const;
-const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
-const pad = (n: number) => String(n).padStart(2, "0");
-function dateText(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 function split(value: string): Draft {
   const [date = "", time = ""] = value.split("T");
   return { date, time: time.slice(0, 5) };
@@ -61,32 +57,6 @@ export function TimeRangeFilter({
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
   const [error, setError] = useState("");
-  const gridRef = useRef<HTMLDivElement>(null);
-  const pendingFocus = useRef<string | null>(null);
-  useEffect(() => {
-    if (pendingFocus.current) {
-      gridRef.current
-        ?.querySelector<HTMLButtonElement>(`[data-date="${pendingFocus.current}"]`)
-        ?.focus();
-      pendingFocus.current = null;
-    }
-  }, [month]);
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const startDay = new Date(first);
-  startDay.setDate(1 - ((first.getDay() + 6) % 7));
-  const days = Array.from({ length: 42 }, (_, index) => {
-    const day = new Date(startDay);
-    day.setDate(day.getDate() + index);
-    return day;
-  });
-  const selected = drafts[target].date;
-  const today = dateText(new Date());
-  const focusDay = days.some((day) => dateText(day) === selected)
-    ? selected
-    : days.some((day) => dateText(day) === today)
-      ? today
-      : dateText(first);
-
   function edit(endpoint: Endpoint, patch: Partial<Draft>) {
     setDrafts((current) => ({ ...current, [endpoint]: { ...current[endpoint], ...patch } }));
     setError("");
@@ -214,106 +184,13 @@ export function TimeRangeFilter({
                 </div>
               ))}
             </div>
-            <div className="time-range-calendar">
-              <div className="time-range-month">
-                <button
-                  type="button"
-                  aria-label="上个月"
-                  onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <span aria-live="polite">
-                  {month.getFullYear()} 年 {month.getMonth() + 1} 月
-                </span>
-                <button
-                  type="button"
-                  aria-label="下个月"
-                  onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-              <div className="time-range-weekdays" aria-hidden="true">
-                {weekdays.map((day) => (
-                  <span key={day}>{day}</span>
-                ))}
-              </div>
-              <div
-                className="time-range-days"
-                ref={gridRef}
-                role="group"
-                aria-label={`选择${target === "start" ? "开始" : "结束"}日期`}
-              >
-                {days.map((day) => {
-                  const text = dateText(day);
-                  return (
-                    <button
-                      key={text}
-                      type="button"
-                      aria-label={text}
-                      aria-pressed={selected === text}
-                      aria-current={today === text ? "date" : undefined}
-                      tabIndex={text === focusDay ? 0 : -1}
-                      data-outside={day.getMonth() !== month.getMonth() || undefined}
-                      data-date={text}
-                      onClick={() => {
-                        edit(target, { date: text, time: drafts[target].time || "00:00" });
-                      }}
-                      onKeyDown={(event) => {
-                        const delta = (
-                          { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<
-                            string,
-                            number
-                          >
-                        )[event.key];
-                        if (
-                          delta !== undefined ||
-                          ["Home", "End", "PageUp", "PageDown"].includes(event.key)
-                        ) {
-                          event.preventDefault();
-                          const next = new Date(day);
-                          if (event.key === "PageUp" || event.key === "PageDown") {
-                            next.setDate(1);
-                            next.setMonth(next.getMonth() + (event.key === "PageUp" ? -1 : 1));
-                            next.setDate(
-                              Math.min(
-                                day.getDate(),
-                                new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate(),
-                              ),
-                            );
-                          } else {
-                            next.setDate(
-                              next.getDate() +
-                                (delta ??
-                                  (event.key === "Home"
-                                    ? -((day.getDay() + 6) % 7)
-                                    : 6 - ((day.getDay() + 6) % 7))),
-                            );
-                          }
-                          const nextText = dateText(next);
-                          const button = gridRef.current?.querySelector<HTMLButtonElement>(
-                            `[data-date="${nextText}"]`,
-                          );
-                          if (
-                            button &&
-                            next.getMonth() === month.getMonth() &&
-                            next.getFullYear() === month.getFullYear()
-                          ) {
-                            button.focus();
-                          } else {
-                            pendingFocus.current = nextText;
-                            setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
-                          }
-                        }
-                      }}
-                    >
-                      {day.getDate()}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <CalendarPanel
+              month={month}
+              onMonthChange={setMonth}
+              selected={drafts[target].date}
+              label={target === "start" ? "选择开始日期" : "选择结束日期"}
+              onSelect={(date) => edit(target, { date, time: drafts[target].time || "00:00" })}
+            />
             {error && (
               <p className="time-range-error" role="alert">
                 {error}
