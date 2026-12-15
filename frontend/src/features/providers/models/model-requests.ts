@@ -1,18 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
 import { api, queryString } from "../../../api/client";
-import { modelsQuery } from "../../../api/queries";
 import type { components } from "../../../api/schema";
-import { fieldNames } from "../../../lib/model-fields";
+import { fieldNames, type MetadataField } from "../../../lib/model-fields";
 import type { Model } from "../types";
-
-export function providerModelsQuery(providerId?: string) {
-  return queryOptions({
-    queryKey: [...modelsQuery.queryKey, providerId ?? "none"],
-    queryFn: ({ signal }) =>
-      api<Model[]>("/api/models" + queryString({ provider_id: providerId }), { signal }),
-    enabled: !!providerId,
-  });
-}
 
 export function updateModelMetadata(body: components["schemas"]["ManualMetadataInput"]) {
   return api<Model>("/api/models/manual", { method: "PATCH", body });
@@ -26,13 +15,14 @@ export function createStaticModel(body: components["schemas"]["StaticModelInput"
   return api<Model[]>("/api/models/static", { method: "POST", body });
 }
 
-export function clearModelOverrides(model: Model) {
+export type ResetTarget = { model: Model; field?: MetadataField };
+export function clearModelOverrides({ model, field }: ResetTarget) {
   return api<Model>("/api/models/clear-overrides", {
     method: "POST",
     body: {
       route_id: model.route_id,
-      source: overrideSource(model),
-      fields: null,
+      source: overrideSource(model, field),
+      fields: resetFields({ model, field }),
     } satisfies components["schemas"]["ClearOverridesInput"],
   });
 }
@@ -41,24 +31,33 @@ export function deleteModel(model: Model) {
   return api<void>("/api/models" + queryString({ route_id: model.route_id }), { method: "DELETE" });
 }
 
-function overrideSource(model: Model) {
-  return Object.keys(model.sources.manual).length ? "manual" : "static";
+function hasMetadata(properties: object) {
+  return Object.keys(properties).some((field) => field !== "visible");
 }
 
-export function overrideLabel(model: Model) {
-  return overrideSource(model) === "manual" ? "手动覆盖" : "静态补充";
+function overrideSource(model: Model, field?: MetadataField) {
+  if (field) return Object.hasOwn(model.sources.manual, field) ? "manual" : "static";
+  return hasMetadata(model.sources.manual) ? "manual" : "static";
 }
 
-export function overrideFields(model: Model) {
+export function overrideLabel({ model, field }: ResetTarget) {
+  return overrideSource(model, field) === "manual" ? "手动覆盖" : "静态补充";
+}
+
+function resetFields({ model, field }: ResetTarget): MetadataField[] {
+  if (field) return [field];
   const overrides = model.sources[overrideSource(model)];
-  return Object.entries(fieldNames)
-    .filter(([field]) => Object.hasOwn(overrides, field))
-    .map(([, label]) => label)
+  return Object.keys(overrides).filter(
+    (key): key is MetadataField => key !== "visible" && Object.hasOwn(fieldNames, key),
+  );
+}
+
+export function overrideFields(target: ResetTarget) {
+  return resetFields(target)
+    .map((field) => fieldNames[field])
     .join("、");
 }
 
 export function hasOverrides(model: Model) {
-  return (
-    Object.keys(model.sources.manual).length > 0 || Object.keys(model.sources.static).length > 0
-  );
+  return hasMetadata(model.sources.manual) || hasMetadata(model.sources.static);
 }

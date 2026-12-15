@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { modelsQuery } from "../../../api/queries";
 import { useInvalidateProviderData } from "../provider-queries";
+import { useModelEditing } from "./useModelEditing";
 import type { Model } from "../types";
 import {
   clearModelOverrides,
   deleteModel,
   overrideLabel,
-  providerModelsQuery,
+  type ResetTarget,
   updateModelVisibility,
 } from "./model-requests";
 
@@ -15,9 +17,13 @@ export function useModelCatalog(
   onNotice: (message: string) => void,
 ) {
   const invalidate = useInvalidateProviderData();
-  const models = useQuery(providerModelsQuery(providerId));
-  const [editing, setEditing] = useState<Model | "new" | null>(null);
-  const [resetting, setResetting] = useState<Model | null>(null);
+  const models = useQuery({
+    ...modelsQuery,
+    enabled: !!providerId,
+    select: (list) => list.filter((item) => item.provider_id === providerId),
+  });
+  const editor = useModelEditing();
+  const [resetting, setResetting] = useState<ResetTarget | null>(null);
   const [deleting, setDeleting] = useState<Model | null>(null);
 
   const visibility = useMutation({
@@ -29,7 +35,7 @@ export function useModelCatalog(
     mutationFn: clearModelOverrides,
     onSuccess: async (_result, model) => {
       setResetting(null);
-      setEditing(null);
+      editor.close();
       onNotice(`已清除${overrideLabel(model)}，按剩余来源重新合并元数据。`);
       await invalidate();
     },
@@ -39,6 +45,7 @@ export function useModelCatalog(
     mutationFn: deleteModel,
     onSuccess: async () => {
       setDeleting(null);
+      editor.close();
       onNotice("已删除模型路由。");
       await invalidate();
     },
@@ -46,8 +53,7 @@ export function useModelCatalog(
 
   return {
     models,
-    editing,
-    setEditing,
+    editor,
     resetting,
     setResetting,
     deleting,
@@ -57,7 +63,7 @@ export function useModelCatalog(
     remove,
     mutationError: visibility.error || reset.error || remove.error,
     async finishEdit() {
-      setEditing(null);
+      editor.close();
       onNotice("模型元数据已保存。");
       await invalidate();
     },

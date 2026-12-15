@@ -1,8 +1,8 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Dialog, Flex, Grid, Select, Switch, Text, TextField } from "@radix-ui/themes";
-import { Check, RotateCcw } from "lucide-react";
-import { ErrorNotice, Field } from "../../../components/ui";
+import { Select, TextField } from "@radix-ui/themes";
+import { Check, RotateCcw, Trash2, X } from "lucide-react";
+import { ErrorNotice } from "../../../components/ui";
 import {
   fieldNames,
   modelIdLabel,
@@ -39,18 +39,23 @@ export function ModelEditor({
   onSaved,
   resetLabel,
   onReset,
+  onDelete,
+  onDirty,
+  onSaving,
 }: {
   model: Model | null;
   providerId: string;
   providerKind: Provider["kind"];
   providerProtocol: Protocol;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (visible: boolean) => Promise<void>;
   resetLabel?: string;
-  onReset: () => void;
+  onReset: (field?: MetadataField) => void;
+  onDelete: () => void;
+  onDirty: () => void;
+  onSaving: (pending: boolean) => void;
 }) {
-  const modalitiesLabel = useId();
-  const reasoningLabel = useId();
+  const [sources, showSources] = useState(false);
   const [nativeId, setNativeId] = useState(model?.native_model_id ?? "");
   const [displayName, setDisplayName] = useState(model?.display_name ?? "");
   const [limits, setLimits] = useState(() =>
@@ -67,23 +72,40 @@ export function ModelEditor({
   const [dirty, setDirty] = useState<Set<MetadataField>>(new Set());
   const additionalLevels = reasoning.filter((level) => !REASONING_OPTIONS.includes(level));
 
-  const markDirty = (field: MetadataField) => setDirty((previous) => new Set(previous).add(field));
+  const markDirty = (field: MetadataField) => {
+    onDirty();
+    setDirty((previous) => new Set(previous).add(field));
+  };
 
   function label(field: MetadataField) {
-    if (!model) return fieldNames[field];
+    const changed = dirty.has(field);
+    const manual = model && Object.hasOwn(model.sources.manual, field);
+    const resettable = manual || (model && Object.hasOwn(model.sources.static, field));
     return (
-      <>
-        {fieldNames[field]}
-        <Text ml="2" size="1" color="gray" weight="regular">
-          {dirty.has(field) ? "待保存" : sourceLabels[model.field_sources[field]]}
-        </Text>
-      </>
+      <div className="fi-caption">
+        <span>{fieldNames[field]}</span>
+        {model && (changed || manual || sources) && (
+          <small className={changed ? "fi-pending" : ""}>
+            {changed ? "待保存" : sourceLabels[model.field_sources[field]]}
+          </small>
+        )}
+        {resettable && (
+          <button
+            type="button"
+            aria-label={"恢复" + fieldNames[field]}
+            title={"恢复" + fieldNames[field]}
+            onClick={() => onReset(field)}
+          >
+            <RotateCcw size={12} />
+          </button>
+        )}
+      </div>
     );
   }
-
   function limitField(field: Limit) {
     return (
-      <Field key={field} label={label(field)}>
+      <div key={field}>
+        {label(field)}
         <TextField.Root
           type="number"
           min="1"
@@ -96,7 +118,7 @@ export function ModelEditor({
           }}
           aria-label={fieldNames[field]}
         />
-      </Field>
+      </div>
     );
   }
 
@@ -126,7 +148,7 @@ export function ModelEditor({
         metadata.input_modalities = modalities.length ? modalities : ["text"];
       if (supportsReasoning !== false && (!model || dirty.has("reasoning_levels")))
         metadata.reasoning_levels = reasoning;
-      if (!model || dirty.has("visible")) metadata.visible = visible;
+      if (!model) metadata.visible = visible;
       if (!model || dirty.has("priority")) metadata.priority = Number(priority);
 
       if (model) {
@@ -139,222 +161,231 @@ export function ModelEditor({
         });
       }
     },
-    onSuccess: onSaved,
+    onMutate: () => onSaving(true),
+    onError: () => onSaving(false),
+    onSuccess: () => onSaved(visible),
   });
 
   return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open && !save.isPending) onClose();
+    <form
+      className="fi-editor"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!save.isPending && nativeId.trim() && (!model || dirty.size)) save.mutate();
       }}
     >
-      <Dialog.Content maxWidth="640px" aria-describedby={undefined}>
-        <Dialog.Title>{model ? "编辑模型" : "添加静态模型"}</Dialog.Title>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            save.mutate();
-          }}
-        >
-          <Flex direction="column" gap="4" mt="3">
-            <ErrorNotice error={save.error} />
-
-            {!model && (
-              <Field label={modelIdLabel}>
-                <TextField.Root
-                  required
-                  placeholder="例如 gemini-2.5-pro"
-                  value={nativeId}
-                  onChange={(event) => setNativeId(event.target.value)}
-                  aria-label={modelIdLabel}
-                />
-              </Field>
-            )}
-
-            <Grid columns={{ initial: "1", xs: "2fr 1fr" }} gap="3">
-              <Field label={label("display_name")}>
-                <TextField.Root
-                  value={displayName}
-                  placeholder={nativeId || "留空使用模型 ID"}
-                  onChange={(event) => {
-                    setDisplayName(event.target.value);
-                    markDirty("display_name");
-                  }}
-                  aria-label={fieldNames.display_name}
-                />
-              </Field>
-
-              <Field label={label("priority")}>
-                <TextField.Root
-                  type="number"
-                  step="1"
-                  required
-                  value={priority}
-                  onChange={(event) => {
-                    setPriority(event.target.value);
-                    markDirty("priority");
-                  }}
-                  aria-label={fieldNames.priority}
-                />
-              </Field>
-            </Grid>
-
-            <Grid columns={{ initial: "1", xs: "3" }} gap="3">
-              {MODEL_LIMITS.map(limitField)}
-            </Grid>
-            <Grid columns={{ initial: "1", xs: "2" }} gap="3">
-              {CODEX_LIMITS.map(limitField)}
-            </Grid>
-
-            <Grid columns={{ initial: "1", xs: "2" }} gap="3">
-              {providerKind !== "chatgpt" && (
-                <Field label={label("protocol")}>
-                  <Select.Root
-                    value={protocolOverride || "__inherit__"}
-                    onValueChange={(value) => {
-                      if (value === "__inherit__") {
-                        setProtocolOverride("");
-                        markDirty("protocol");
-                      } else if (isProtocol(value)) {
-                        setProtocolOverride(value);
-                        markDirty("protocol");
-                      }
-                    }}
-                  >
-                    <Select.Trigger aria-label={fieldNames.protocol} />
-                    <Select.Content position="popper">
-                      <Select.Item value="__inherit__">
-                        继承提供商（{protocols[providerProtocol]}）
-                      </Select.Item>
-                      {Object.keys(protocols)
-                        .filter(isProtocol)
-                        .map((value) => (
-                          <Select.Item key={value} value={value}>
-                            {protocols[value]}
-                          </Select.Item>
-                        ))}
-                    </Select.Content>
-                  </Select.Root>
-                </Field>
-              )}
-              <Field label={label("supports_reasoning")}>
-                <Select.Root
-                  value={supportsReasoning === null ? "unknown" : String(supportsReasoning)}
-                  onValueChange={(value) => {
-                    setSupportsReasoning(value === "unknown" ? null : value === "true");
-                    markDirty("supports_reasoning");
-                  }}
-                >
-                  <Select.Trigger aria-label={fieldNames.supports_reasoning} />
-                  <Select.Content position="popper">
-                    <Select.Item value="unknown">未知</Select.Item>
-                    <Select.Item value="true">支持</Select.Item>
-                    <Select.Item value="false">不支持</Select.Item>
-                  </Select.Content>
-                </Select.Root>
-              </Field>
-            </Grid>
-
-            <div className="field">
-              <Text id={modalitiesLabel} size="2" weight="medium">
-                {label("input_modalities")}
-              </Text>
-              <div className="chip-group" role="group" aria-labelledby={modalitiesLabel}>
-                {MODALITY_OPTIONS.map((item) => {
-                  const active = modalities.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={active}
-                      className={`chip-toggle${active ? " active" : ""}`}
-                      onClick={() =>
-                        toggleItem(modalities, item.id, setModalities, "input_modalities")
-                      }
-                    >
-                      {active && <Check size={12} />}
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {supportsReasoning !== false && (
-              <div className="field">
-                <Text id={reasoningLabel} size="2" weight="medium">
-                  {label("reasoning_levels")}
-                </Text>
-                <div className="chip-group" role="group" aria-labelledby={reasoningLabel}>
-                  {REASONING_OPTIONS.map((level) => {
-                    const active = reasoning.includes(level);
-                    return (
-                      <button
-                        key={level}
-                        type="button"
-                        aria-pressed={active}
-                        className={`chip-toggle${active ? " active" : ""}`}
-                        onClick={() =>
-                          toggleItem(reasoning, level, setReasoning, "reasoning_levels")
-                        }
-                      >
-                        {active && <Check size={12} />}
-                        {level}
-                      </button>
-                    );
-                  })}
-                </div>
-                {additionalLevels.length > 0 && (
-                  <Text size="1" color="gray">
-                    保留其他档位：{additionalLevels.join(" · ")}
-                  </Text>
-                )}
-              </div>
-            )}
-
-            <Flex justify="between" align="center">
-              <Text size="2" weight="medium">
-                {label("visible")}
-              </Text>
-              <Switch
-                aria-label={fieldNames.visible}
-                checked={visible}
-                onCheckedChange={(checked) => {
-                  setVisible(checked);
-                  markDirty("visible");
+      {!model && (
+        <div className="fi-head">
+          <strong>添加静态模型</strong>
+          <button type="button" className="btn-sec" onClick={onClose} aria-label="关闭模型编辑器">
+            <X size={18} />
+          </button>
+        </div>
+      )}
+      <ErrorNotice error={save.error} />
+      <fieldset disabled={save.isPending} className="fi-content">
+        <div className="fi-section">
+          {model && sources && label("visible")}
+          {!model && (
+            <label>
+              {modelIdLabel}
+              <TextField.Root
+                required
+                placeholder="例如 gemini-2.5-pro"
+                value={nativeId}
+                onChange={(e) => {
+                  setNativeId(e.target.value);
+                  onDirty();
                 }}
               />
-            </Flex>
-
-            <Flex justify="end" gap="2" mt="2" wrap="wrap">
-              {resetLabel && (
+            </label>
+          )}
+          <div className="fi-pair fi-name">
+            <div>
+              {label("display_name")}
+              <TextField.Root
+                aria-label={fieldNames.display_name}
+                value={displayName}
+                placeholder={nativeId || "留空使用模型 ID"}
+                onChange={(e) => {
+                  setDisplayName(e.target.value);
+                  markDirty("display_name");
+                }}
+              />
+            </div>
+            <div>
+              {label("priority")}
+              <TextField.Root
+                type="number"
+                aria-label={fieldNames.priority}
+                step="1"
+                required
+                value={priority}
+                onChange={(e) => {
+                  setPriority(e.target.value);
+                  markDirty("priority");
+                }}
+              />
+            </div>
+          </div>
+          {!model && (
+            <div className="fi-visibility">
+              {label("visible")}
+              <button
+                type="button"
+                role="switch"
+                aria-label={fieldNames.visible}
+                aria-checked={visible}
+                onClick={() => {
+                  setVisible(!visible);
+                  onDirty();
+                }}
+              />
+            </div>
+          )}
+          {providerKind !== "chatgpt" && (
+            <div>
+              {label("protocol")}
+              <Select.Root
+                value={protocolOverride || "__inherit__"}
+                onValueChange={(value) => {
+                  if (value === "__inherit__") {
+                    setProtocolOverride("");
+                    markDirty("protocol");
+                  } else if (isProtocol(value)) {
+                    setProtocolOverride(value);
+                    markDirty("protocol");
+                  }
+                }}
+              >
+                <Select.Trigger aria-label={fieldNames.protocol} />
+                <Select.Content position="popper">
+                  <Select.Item value="__inherit__">
+                    继承提供商（{protocols[providerProtocol]}）
+                  </Select.Item>
+                  {Object.keys(protocols)
+                    .filter(isProtocol)
+                    .map((value) => (
+                      <Select.Item key={value} value={value}>
+                        {protocols[value]}
+                      </Select.Item>
+                    ))}
+                </Select.Content>
+              </Select.Root>
+            </div>
+          )}
+        </div>
+        <div className="fi-section">
+          <div className="fi-trio">{MODEL_LIMITS.map(limitField)}</div>
+          <div className="fi-pair">{CODEX_LIMITS.map(limitField)}</div>
+        </div>
+        <div className="fi-section">
+          <div>
+            {label("input_modalities")}
+            <div className="fi-chips" role="group" aria-label={fieldNames.input_modalities}>
+              {MODALITY_OPTIONS.map(({ id, label }) => (
                 <button
                   type="button"
-                  className="btn-sec model-reset-action"
-                  disabled={save.isPending}
-                  onClick={onReset}
+                  aria-pressed={modalities.includes(id)}
+                  key={id}
+                  onClick={() => toggleItem(modalities, id, setModalities, "input_modalities")}
                 >
-                  <RotateCcw size={14} />
-                  {resetLabel}
+                  {modalities.includes(id) && <Check size={12} />}
+                  {label}
                 </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            {label("supports_reasoning")}
+            <Select.Root
+              value={supportsReasoning === null ? "unknown" : String(supportsReasoning)}
+              onValueChange={(value) => {
+                setSupportsReasoning(value === "unknown" ? null : value === "true");
+                markDirty("supports_reasoning");
+              }}
+            >
+              <Select.Trigger aria-label={fieldNames.supports_reasoning} />
+              <Select.Content position="popper">
+                <Select.Item value="unknown">未知</Select.Item>
+                <Select.Item value="true">支持</Select.Item>
+                <Select.Item value="false">不支持</Select.Item>
+              </Select.Content>
+            </Select.Root>
+          </div>
+          {supportsReasoning !== false && (
+            <div>
+              {label("reasoning_levels")}
+              <div className="fi-chips" role="group" aria-label={fieldNames.reasoning_levels}>
+                {REASONING_OPTIONS.map((level) => (
+                  <button
+                    type="button"
+                    aria-pressed={reasoning.includes(level)}
+                    key={level}
+                    onClick={() => toggleItem(reasoning, level, setReasoning, "reasoning_levels")}
+                  >
+                    {reasoning.includes(level) && <Check size={12} />}
+                    {level}
+                  </button>
+                ))}
+              </div>
+              {additionalLevels.length > 0 && (
+                <small>保留其他档位：{additionalLevels.join(" · ")}</small>
               )}
-              <button type="button" className="btn-sec" disabled={save.isPending} onClick={onClose}>
-                取消
-              </button>
+            </div>
+          )}
+        </div>
+      </fieldset>
+      <div className="fi-foot">
+        {model && (
+          <>
+            <button
+              className="btn-sec fi-delete"
+              type="button"
+              aria-label="删除模型"
+              title="删除模型"
+              disabled={save.isPending}
+              onClick={onDelete}
+            >
+              <Trash2 size={16} />
+            </button>
+            <button
+              className="btn-sec"
+              type="button"
+              aria-pressed={sources}
+              onClick={() => showSources(!sources)}
+            >
+              {sources ? "收起来源" : "参数来源"}
+            </button>
+            {resetLabel && (
               <button
-                type="submit"
-                className="btn-primary"
-                disabled={
-                  save.isPending || !nativeId.trim() || (model !== null && dirty.size === 0)
-                }
+                className="btn-sec"
+                type="button"
+                disabled={save.isPending}
+                onClick={() => onReset()}
               >
-                {save.isPending ? "保存中…" : "保存"}
+                <RotateCcw size={14} />
+                {resetLabel}
               </button>
-            </Flex>
-          </Flex>
-        </form>
-      </Dialog.Content>
-    </Dialog.Root>
+            )}
+          </>
+        )}
+        <button
+          className="btn-sec fi-cancel"
+          type="button"
+          disabled={save.isPending}
+          onClick={onClose}
+        >
+          取消
+        </button>
+        <button
+          type="submit"
+          className="btn-primary"
+          disabled={save.isPending || !nativeId.trim() || (!!model && !dirty.size)}
+        >
+          {model ? "保存" : "添加模型"}
+        </button>
+      </div>
+    </form>
   );
 }

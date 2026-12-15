@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-/** Keep the raised selection surface continuous while its selected item changes. */
+/** Follow the selected connection in both the vertical and wrapped layouts. */
 export function SelectionRail({
   selectedKey,
   label,
@@ -20,17 +20,19 @@ export function SelectionRail({
       const selected = container.querySelector<HTMLElement>('[aria-selected="true"]');
       if (!selected) return;
       indicator.style.height = `${selected.offsetHeight}px`;
-      indicator.style.transform = `translateY(${selected.offsetTop}px)`;
+      indicator.style.width = `${selected.offsetWidth}px`;
+      indicator.style.transform = `translate(${selected.offsetLeft}px, ${selected.offsetTop}px)`;
     };
     measure();
     const frame = requestAnimationFrame(() => container.classList.add("selection-rail-ready"));
     const observer = new ResizeObserver(measure);
     observer.observe(container);
+    container.querySelectorAll('[role="option"]').forEach((option) => observer.observe(option));
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [selectedKey]);
+  }, [selectedKey, children]);
   return (
     <div className="provider-list">
       <div
@@ -39,7 +41,10 @@ export function SelectionRail({
         role="listbox"
         aria-label={label}
         onKeyDown={(event) => {
-          if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+          if (
+            !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+          )
+            return;
           const options = Array.from(
             event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'),
           );
@@ -53,7 +58,10 @@ export function SelectionRail({
                 ? options.length - 1
                 : Math.max(
                     0,
-                    Math.min(options.length - 1, current + (event.key === "ArrowDown" ? 1 : -1)),
+                    Math.min(
+                      options.length - 1,
+                      current + (event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1),
+                    ),
                   );
           options[next]?.focus();
           options[next]?.click();
