@@ -1,14 +1,15 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Cable, Layers3 } from "lucide-react";
+import { ChartNoAxesCombined, Unplug, Boxes } from "lucide-react";
 import { healthQuery } from "../api/health";
+import Sea from "./Sea";
 import { ThemeToggle } from "./ThemeToggle";
 
 const navigation = [
-  { to: "/", label: "用量与错误", icon: Activity },
-  { to: "/providers", label: "提供商与模型", icon: Layers3 },
-  { to: "/clients", label: "客户端接入", icon: Cable },
+  { to: "/", label: "用量与错误", icon: ChartNoAxesCombined },
+  { to: "/providers", label: "提供商与模型", icon: Boxes },
+  { to: "/clients", label: "客户端接入", icon: Unplug },
 ];
 
 function ServiceStatus() {
@@ -24,7 +25,13 @@ function ServiceStatus() {
   return (
     <div className="health-indicator" role="status" aria-live="polite">
       <span className={`status-dot ${tone}`} />
-      <span>{label}</span>
+      {tone === "ok" ? (
+        <>
+          网关在线<code>{label}</code>
+        </>
+      ) : (
+        <span>{label}</span>
+      )}
     </div>
   );
 }
@@ -36,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [pathname]);
   return (
     <div className="app-shell">
+      <Sea />
       <header className="topbar">
         <div className="topbar-inner">
           <div className="topbar-left">
@@ -51,16 +59,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                   end={to === "/"}
                   className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
                 >
-                  <Icon size={15} strokeWidth={1.75} />
+                  <Icon size={17} strokeWidth={1.75} />
                   {label}
                 </NavLink>
               ))}
             </nav>
           </div>
           <div className="topbar-right">
-            <ServiceStatus />
             <ThemeToggle />
           </div>
+        </div>
+        <div className="intro">
+          <h1 key={pathname}>
+            {navigation.find((item) => item.to === pathname)?.label ?? "Ferry"}
+          </h1>
+          <ServiceStatus />
         </div>
       </header>
       <main className="main-content" id="main" key={pathname}>

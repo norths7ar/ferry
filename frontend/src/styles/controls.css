@@ -1,219 +1,119 @@
-/* ============================================================
-   Shared action buttons
-   ============================================================ */
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .btn-primary,
-.btn-sync,
-.btn-sec {
+.btn-sec,
+.text-action {
   appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 33px;
-  padding: 0 13px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
   border-radius: 8px;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1;
+  background: none;
+  font-size: 14px;
+  color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
-  user-select: none;
   text-decoration: none;
   transition:
-    transform 80ms ease,
-    box-shadow 80ms ease,
-    background 120ms ease,
-    border-color 120ms ease,
-    opacity 120ms ease;
+    transform 0.14s,
+    color 0.16s,
+    background-color 0.16s,
+    opacity 0.16s;
 }
-
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--f-accent-text);
-  outline-offset: 3px;
-}
-
-.btn-primary.sm,
-.btn-sec.sm {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 12.5px;
-  border-radius: 7px;
-}
-
-.btn-sec {
-  background: var(--f-key-bg);
-  color: var(--f-text);
-  border: 1px solid var(--f-key-border);
-  box-shadow: var(--f-key-shadow);
-}
-
-.btn-sec:hover:not(:disabled) {
-  background: var(--f-key-bg-hover);
-}
-
-.btn-sec:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: var(--f-key-shadow-active);
-}
-
-.btn-sec.danger {
-  color: var(--f-bad);
-}
-
-.btn-sec.danger:hover:not(:disabled) {
-  border-color: var(--f-bad);
-}
-
 .btn-primary {
-  background: var(--f-accent-bg);
-  color: var(--f-accent-ink);
-  border: 1px solid var(--f-accent-border);
-  box-shadow: var(--f-accent-shadow);
+  background: linear-gradient(117deg, #254edc, #2176f7 68%, #2397fa);
+  border-radius: 12px 12px 12px 4px;
+  color: white;
+  box-shadow:
+    inset 0 1px #ffffff36,
+    inset 0 -2px #13368530;
+  padding: 0 19px;
   font-weight: 600;
 }
-
 .btn-primary:hover:not(:disabled) {
-  background: var(--f-accent-bg-hover);
+  background: linear-gradient(117deg, #1c49db, #117de9);
 }
-
-.btn-primary:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) inset;
+:is(.btn-primary, .btn-sec, .text-action):not(:disabled):active {
+  transform: translateY(1px);
 }
-
-.btn-sync {
-  background: var(--f-sync-bg);
-  color: var(--f-sync-ink);
-  border: 1px solid var(--f-sync-border);
-  box-shadow: var(--f-sync-shadow);
-  font-weight: 600;
-}
-
-.btn-sync:hover:not(:disabled) {
-  background: var(--f-sync-bg-hover);
-}
-
-.btn-sync:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) inset;
-}
-
-.btn-primary:disabled,
-.btn-sync:disabled,
-.btn-sec:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* ============================================================
-   Shared form controls and overlays
-   (Uses the same ocean surfaces in both appearances)
-   ============================================================ */
-.text-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  gap: 5px;
-  min-height: 32px;
-  padding: 4px 2px;
-  border: 0;
-  border-radius: 4px;
-  color: var(--f-accent-text);
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.text-action.muted {
-  color: var(--f-muted);
-}
-
-.text-action:hover:not(:disabled) {
-  color: var(--f-accent-text);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.text-action:disabled {
+:is(.btn-primary, .btn-sec, .text-action):disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-
-.rt-TextFieldRoot {
-  background-color: var(--f-input);
-  box-shadow: inset 0 0 0 1px var(--f-border-strong);
-  border-radius: 8px;
+:is(.btn-primary, .btn-sec).sm {
+  min-height: 30px;
+  font-size: 13px;
+}
+.text-action {
+  color: var(--accent);
+  padding: 4px 2px;
+  font-size: 13px;
+  min-height: 32px;
+}
+.text-action.muted {
+  color: var(--muted);
+}
+:is(.btn-sec, .text-action):hover:not(:disabled) {
+  color: var(--accent);
+}
+.btn-sec.danger,
+.btn-sec.danger:hover:not(:disabled) {
+  color: var(--bad);
+}
+.rt-TextFieldRoot,
+.rt-SelectTrigger {
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 9px;
+  box-shadow: none;
+  min-height: 36px;
   transition:
-    background-color 130ms ease,
-    box-shadow 130ms ease;
+    background-color 0.15s,
+    box-shadow 0.15s;
 }
-
-.rt-TextFieldRoot:focus-within {
-  background-color: var(--f-input-focus);
-  box-shadow:
-    inset 0 0 0 1px var(--f-muted),
-    0 0 0 3px var(--f-accent-ring);
-  outline: none;
-}
-
 .rt-SelectTrigger,
-.select-surface {
-  background-color: var(--f-input);
-  color: var(--f-text);
-  box-shadow: inset 0 0 0 1px var(--f-border-strong);
-  border-radius: 8px;
-  transition:
-    background-color 130ms ease,
-    box-shadow 130ms ease;
-}
-
-.rt-SelectTrigger:hover:not(:disabled),
-.select-surface:hover:not(:disabled) {
-  background-color: var(--f-input-focus);
-}
-
-.rt-SelectTrigger[data-state="open"],
-.rt-SelectTrigger:focus-visible,
-.select-surface[data-state="open"],
-.select-surface:focus-visible {
-  background-color: var(--f-input-focus);
-  box-shadow:
-    inset 0 0 0 1px var(--f-muted),
-    0 0 0 3px var(--f-accent-ring);
-  outline: none;
-}
-
-.rt-SelectContent,
-.rt-DropdownMenuContent {
-  background-color: var(--f-raised);
-  color: var(--f-text);
-  border: 1px solid var(--f-key-border);
-  border-radius: 10px;
-  box-shadow:
-    0 12px 30px rgba(10, 30, 40, 0.16),
-    0 1px 0 rgba(255, 255, 255, 0.5) inset;
-  animation: popover-in 120ms cubic-bezier(0.16, 1, 0.3, 1);
-  transform-origin: var(--radix-popper-transform-origin);
-}
-
 .rt-SelectItem,
 .rt-DropdownMenuItem {
-  border-radius: 6px;
-  color: var(--f-text);
+  cursor: pointer;
 }
-
-.rt-SelectItem[data-highlighted],
-.rt-DropdownMenuItem[data-highlighted] {
-  background-color: var(--f-recessed);
-  color: var(--f-text);
-  outline: none;
+.rt-TextFieldRoot:focus-within,
+.rt-SelectTrigger:is(:focus-visible, [data-state="open"]) {
+  box-shadow:
+    0 0 0 3px var(--f-accent-ring),
+    inset 0 0 0 1px var(--accent);
+  outline: 0;
 }
-
-/* Radix Dialogs (Keep .radix-themes transparent!) */
+.rt-SelectContent,
+.rt-DropdownMenuContent {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 15px 38px #14336c21;
+  border-radius: 14px;
+  animation: popover-in 0.16s ease-out;
+  transform-origin: var(--radix-popper-transform-origin);
+}
+.rt-SelectItem,
+.rt-DropdownMenuItem {
+  min-height: 36px;
+  border-radius: 9px;
+  color: var(--ink);
+}
+:is(.rt-SelectItem, .rt-DropdownMenuItem)[data-highlighted] {
+  background: var(--soft);
+  color: var(--ink);
+  outline: 0;
+}
+:is(.rt-SelectItem, .rt-DropdownMenuItem)[data-state="checked"] {
+  color: var(--accent);
+}
 .rt-BaseDialogOverlay::before {
   background: rgba(10, 30, 40, 0.42);
   backdrop-filter: blur(4px);
@@ -222,9 +122,9 @@ a:focus-visible {
 
 .rt-DialogContent,
 .rt-AlertDialogContent {
-  background-color: var(--f-raised);
-  color: var(--f-text);
-  border: 1px solid var(--f-key-border);
+  background-color: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
   max-height: 90vh;
   overflow-y: auto;
   box-shadow:
@@ -246,7 +146,7 @@ a:focus-visible {
 }
 
 .status-dot.ok {
-  background: var(--f-good);
+  background: var(--good);
   box-shadow: 0 0 0 3px var(--f-good-soft);
 }
 
@@ -256,12 +156,12 @@ a:focus-visible {
 }
 
 .status-dot.bad {
-  background: var(--f-bad);
+  background: var(--bad);
   box-shadow: 0 0 0 3px var(--f-bad-soft);
 }
 
 .status-dot.idle {
-  background: var(--f-muted);
+  background: var(--muted);
 }
 
 .work-surface {
@@ -269,17 +169,10 @@ a:focus-visible {
   flex-direction: column;
   gap: 24px;
   min-width: 0;
-  padding: 24px 16px;
-  background: var(--f-raised);
-  border: 1px solid var(--f-border);
-  border-radius: 12px;
-  box-shadow: var(--f-work-surface-shadow);
-}
-
-.section-divider {
-  border: 0;
-  border-top: 1px solid var(--f-border);
-  margin: 0;
+  padding: clamp(18px, 2vw, 36px);
+  background: var(--paper);
+  border-radius: 22px;
+  box-shadow: 0 12px 45px #214d8310;
 }
 
 /* Single-line truncated clickable endpoint / path pill with anchored bubble */
@@ -297,7 +190,7 @@ a:focus-visible {
   font-family: "Cascadia Code", Consolas, monospace;
   font-size: 12px;
   line-height: 1.35;
-  color: var(--f-muted);
+  color: var(--muted);
   background: transparent;
   padding: 3px 7px;
   margin-left: -7px;
@@ -317,8 +210,8 @@ a:focus-visible {
 }
 
 .copy-pill:hover {
-  color: var(--f-text);
-  background: var(--f-recessed);
+  color: var(--ink);
+  background: var(--soft);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
@@ -338,9 +231,9 @@ a:focus-visible {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 7px;
-  background: var(--f-raised);
-  color: var(--f-text);
-  border: 1px solid var(--f-key-border);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.75) inset,
     0 6px 16px rgba(10, 30, 40, 0.16);
@@ -359,7 +252,7 @@ a:focus-visible {
   left: 50%;
   transform: translateX(-50%);
   border: 5px solid transparent;
-  border-top-color: var(--f-key-border);
+  border-top-color: var(--line);
 }
 
 @keyframes bubble-in {
@@ -406,14 +299,10 @@ a:focus-visible {
 
 .empty-state {
   padding: 44px 20px;
-  color: var(--f-muted);
+  color: var(--muted);
 }
 
 .mono {
   font-family: "Cascadia Code", Consolas, monospace;
   overflow-wrap: anywhere;
-}
-
-.nowrap {
-  white-space: nowrap;
 }

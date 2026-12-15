@@ -5,7 +5,7 @@
   padding: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--f-muted);
+  color: var(--muted);
   cursor: pointer;
   transition: color 180ms ease;
 }
@@ -13,7 +13,7 @@
 .theme-toggle:hover,
 .theme-toggle[data-state="open"] {
   background: transparent;
-  color: var(--f-accent-text);
+  color: var(--accent);
 }
 
 .theme-icon-stack {

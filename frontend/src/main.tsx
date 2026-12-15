@@ -1,10 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Theme } from "@radix-ui/themes";
 import "./styles/index.css";
-import { App } from "./App";
+import { router } from "./App";
 import { AuthSessionProvider } from "./features/providers/auth/AuthSessionProvider";
 import { ThemeModeProvider, useThemeMode } from "./app/ThemeContext";
 
@@ -20,16 +20,14 @@ function ThemedRoot() {
   return (
     <Theme
       appearance={resolvedMode}
-      accentColor="cyan"
+      accentColor="blue"
       grayColor="slate"
       radius="medium"
       scaling="100%"
     >
       <QueryClientProvider client={queryClient}>
         <AuthSessionProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
+          <RouterProvider router={router} />
         </AuthSessionProvider>
       </QueryClientProvider>
     </Theme>
