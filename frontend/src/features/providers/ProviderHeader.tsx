@@ -1,5 +1,5 @@
 import { Flex, Text } from "@radix-ui/themes";
-import { Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Pencil, RefreshCw } from "lucide-react";
 import { ProviderIcon } from "../../components/BrandIcons";
 import { CopyablePill, StatusBadge } from "../../components/ui";
 import { ChatGPTActions, ChatGPTAuthorization, ChatGPTStatusBadge } from "./auth/ChatGPTControls";
@@ -14,7 +14,6 @@ export function ProviderHeader({
   refreshing,
   onRefresh,
   onEdit,
-  onDelete,
 }: {
   provider: Provider;
   auth: ChatGPTAuth;
@@ -22,7 +21,6 @@ export function ProviderHeader({
   refreshing: boolean;
   onRefresh: () => void;
   onEdit: () => void;
-  onDelete: () => void;
 }) {
   const isChatGPT = provider.kind === "chatgpt";
   return (
@@ -68,20 +66,11 @@ export function ProviderHeader({
             刷新模型
           </button>
 
-          {isChatGPT ? (
-            <>
-              <ChatGPTActions auth={auth} />
-              <button type="button" className="btn-sec danger" onClick={onDelete}>
-                <Trash2 size={15} />
-                删除
-              </button>
-            </>
-          ) : (
-            <button type="button" className="btn-sec" onClick={onEdit}>
-              <Pencil size={15} />
-              编辑连接
-            </button>
-          )}
+          {isChatGPT && <ChatGPTActions auth={auth} />}
+          <button type="button" className="btn-sec" onClick={onEdit}>
+            <Pencil size={15} />
+            编辑连接
+          </button>
         </Flex>
       </Flex>
 

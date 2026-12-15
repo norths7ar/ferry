@@ -35,9 +35,13 @@ export function useInvalidateProviderData() {
   const client = useQueryClient();
   return async () => {
     await Promise.all(
-      [providersQuery.queryKey, modelsQuery.queryKey, chatgptQuery.queryKey, ["harness"]].map(
-        (queryKey) => client.invalidateQueries({ queryKey }),
-      ),
+      [
+        providersQuery.queryKey,
+        presetsQuery.queryKey,
+        modelsQuery.queryKey,
+        chatgptQuery.queryKey,
+        ["harness"],
+      ].map((queryKey) => client.invalidateQueries({ queryKey })),
     );
   };
 }

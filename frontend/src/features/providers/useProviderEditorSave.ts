@@ -9,6 +9,7 @@ type ProviderSave = {
   provider: Provider | null;
   kind: Provider["kind"];
   name: string;
+  slug: string;
   destination: string;
   customUrl: string;
   effectiveUrl: string;
@@ -24,6 +25,7 @@ export function useProviderEditorSave({
   provider,
   kind,
   name,
+  slug,
   destination,
   customUrl,
   effectiveUrl,
@@ -38,7 +40,7 @@ export function useProviderEditorSave({
   const save = useMutation({
     mutationFn: async () => {
       const trimmedKey = apiKey.trim();
-      const connection = { name: name.trim(), base_url: effectiveUrl, protocol };
+      const connection = { name: name.trim(), slug, base_url: effectiveUrl, protocol };
       let saved = savedConnection ?? provider;
       let connectionWritten = false;
 
@@ -56,6 +58,7 @@ export function useProviderEditorSave({
         // The address from ProviderView may be redacted. Never write it back unless edited.
         const changes: components["schemas"]["ProviderUpdate"] = {};
         if (connection.name !== saved.name.trim()) changes.name = connection.name;
+        if (slug !== saved.slug) changes.slug = slug;
         if (effectiveUrl !== saved.base_url.trim()) changes.base_url = effectiveUrl;
         if (protocol !== saved.protocol) changes.protocol = protocol;
         if (Object.keys(changes).length) {

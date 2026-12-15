@@ -19,7 +19,7 @@ export function useChatGPTAuth(
   const [callbackUrl, setCallbackUrl] = useState("");
 
   const login = useMutation({
-    mutationFn: async (method: LoginMethod) => {
+    mutationFn: async ({ method, slug }: { method: LoginMethod; slug?: string }) => {
       updatePrompt(null);
       setCallbackUrl("");
       onNotice("");
@@ -27,6 +27,7 @@ export function useChatGPTAuth(
         method: "POST",
         body: {
           method,
+          slug,
           open_browser: method === "browser",
         } satisfies components["schemas"]["LoginRequest"],
       });

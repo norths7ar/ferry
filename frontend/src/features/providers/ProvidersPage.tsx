@@ -125,7 +125,6 @@ export function ProvidersPage() {
                       setEditor({ kind: activeProvider.kind, provider: activeProvider }),
                     )
                   }
-                  onDelete={() => catalog.editor.guard(() => requestDelete(activeProvider))}
                 />
 
                 <ProviderModelCatalog
@@ -140,6 +139,7 @@ export function ProvidersPage() {
       </WorkSurface>
       {editor && (
         <ProviderEditor
+          providers={allProviders}
           provider={editor.provider ?? null}
           kind={editor.kind}
           preset={presets.data?.find((preset) => preset.id === editor.kind)}
@@ -149,9 +149,9 @@ export function ProvidersPage() {
             setSelectedId(id);
             void invalidate();
           }}
-          onStartChatGPT={(method) => {
+          onStartChatGPT={(method, slug) => {
             setEditor(null);
-            auth.login.mutate(method);
+            auth.login.mutate({ method, slug });
           }}
           onSaved={async (savedMessage, id) => {
             setEditor(null);

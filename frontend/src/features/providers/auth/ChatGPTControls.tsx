@@ -34,7 +34,7 @@ export function ChatGPTActions({ auth }: { auth: ChatGPTAuth }) {
         type="button"
         className={status?.logged_in ? "btn-sec" : "btn-primary"}
         disabled={login.isPending || pending}
-        onClick={() => login.mutate("browser")}
+        onClick={() => login.mutate({ method: "browser" })}
       >
         <LogIn size={13} />
         {status?.logged_in ? "重新授权" : "浏览器登录"}
@@ -43,7 +43,7 @@ export function ChatGPTActions({ auth }: { auth: ChatGPTAuth }) {
         type="button"
         className="btn-sec"
         disabled={login.isPending || pending}
-        onClick={() => login.mutate("device")}
+        onClick={() => login.mutate({ method: "device" })}
       >
         设备码
       </button>

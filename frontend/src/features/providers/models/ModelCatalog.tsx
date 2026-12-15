@@ -29,7 +29,7 @@ export function ProviderModelCatalog({
   const [confirming, setConfirming] = useState(false);
   const query = keyword.trim().toLowerCase();
   const matches = (models.data ?? []).filter((model) =>
-    [model.display_name, model.native_model_id, model.route_id].some((value) =>
+    [model.display_name, model.native_model_id, model.public_id].some((value) =>
       value.toLowerCase().includes(query),
     ),
   );

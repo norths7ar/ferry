@@ -67,7 +67,7 @@ export function ProviderModels({
                 {!all && !m.visible && <small>已隐藏</small>}
                 {m.sources.listed === false && <small>上游未列出</small>}
               </strong>
-              <code>{m.native_model_id}</code>
+              <code>{m.public_id}</code>
             </button>
             <span>{m.context_length ? m.context_length.toLocaleString("en-US") : "—"}</span>
             <span>
