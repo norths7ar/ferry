@@ -30,8 +30,12 @@ export function useClientConfiguration(client: Client, models: ModelChoice[]) {
   const [formError, setFormError] = useState<Error | null>(null);
   const targetDir = target.trim() || undefined;
   const status = useQuery(harnessStatusQuery(client, targetDir));
-  const model = draft.model ?? status.data?.model ?? "";
-  const subagentModel = draft.subagentModel ?? status.data?.default_subagent_model ?? "";
+  function currentId(value: string | null | undefined) {
+    if (!value || models.some((model) => model.id === value)) return value ?? "";
+    return models.find((model) => model.routeId === value)?.id ?? value;
+  }
+  const model = draft.model ?? currentId(status.data?.model);
+  const subagentModel = draft.subagentModel ?? currentId(status.data?.default_subagent_model);
 
   const previewMutation = useMutation({
     mutationFn: async (request: PreviewRequest): Promise<ReviewedChange> => {

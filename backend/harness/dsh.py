@@ -377,7 +377,7 @@ def _provider(models: list[ModelRecord], base_url: str) -> dict[str, JsonValue]:
         if not model.visible or not modalities:
             continue
         row: dict[str, JsonValue] = {
-            "id": model.route_id,
+            "id": model.public_id,
             "name": model.display_name,
             "input": modalities,
         }

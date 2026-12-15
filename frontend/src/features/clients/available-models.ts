@@ -5,6 +5,7 @@ type Provider = components["schemas"]["ProviderView"];
 
 export type ModelChoice = {
   id: string;
+  routeId: string;
   name: string;
   providerName: string;
   kind: Provider["kind"];
@@ -22,7 +23,8 @@ export function availableModels(models: Model[], providers: Provider[]): ModelCh
         right.priority - left.priority || left.route_id.localeCompare(right.route_id),
     )
     .map((model) => ({
-      id: model.route_id,
+      id: model.public_id,
+      routeId: model.route_id,
       name: model.display_name,
       providerName: byId.get(model.provider_id)?.name ?? model.provider_id,
       kind: byId.get(model.provider_id)?.kind ?? "custom",

@@ -213,9 +213,9 @@ def _catalog(models: list[ModelRecord]) -> str:
             window = min(window, maximum)
         rows.append(
             {
-                "slug": model.route_id,
+                "slug": model.public_id,
                 "display_name": model.display_name,
-                "description": f"Ferry · {model.provider_id}",
+                "description": f"Ferry · {model.provider_slug}",
                 "supported_reasoning_levels": [
                     {"effort": effort, "description": effort} for effort in model.reasoning_levels
                 ],
@@ -279,7 +279,10 @@ def prepare_apply(
     snapshot: Snapshot | None,
 ) -> list[FileChange]:
     subagent_selected = "default_subagent_model" in options.model_fields_set
-    available = {model.route_id for model in catalog_models(models)}
+    catalog = catalog_models(models)
+    # Older configurations and management clients can still select a route by its internal ID.
+    available = {model.route_id: model.public_id for model in catalog}
+    available.update((model.public_id, model.public_id) for model in catalog)
     requested = [
         options.model,
         *(
@@ -327,7 +330,7 @@ def prepare_apply(
                     path,
                 )
     desired: dict[str, JsonValue] = {
-        "model": options.model,
+        "model": available[options.model],
         "model_provider": "ferry",
         "model_catalog_json": str(target / CATALOG),
         "model_providers.ferry.name": "Ferry",
@@ -336,7 +339,7 @@ def prepare_apply(
         "model_providers.ferry.requires_openai_auth": False,
     }
     if subagent_selected and options.default_subagent_model:
-        desired["agents.default_subagent_model"] = options.default_subagent_model
+        desired["agents.default_subagent_model"] = available[options.default_subagent_model]
     elif not subagent_selected and record and "agents.default_subagent_model" in record.owned:
         desired["agents.default_subagent_model"] = _get(document, "agents.default_subagent_model")[
             1
@@ -364,10 +367,11 @@ def prepare_apply(
             [
                 {
                     "route_id": model.route_id,
+                    "public_id": model.public_id,
                     "display_name": model.display_name,
                     "priority": model.priority,
                 }
-                for model in catalog_models(models)
+                for model in catalog
             ],
         )
     ]
@@ -382,7 +386,7 @@ def prepare_apply(
         desired[role_field + ".config_file"] = str(role_path)
         desired[role_field + ".description"] = role.description
         role_document = tomlkit.document()
-        role_document["model"] = role.model
+        role_document["model"] = available[role.model]
         role_document["model_provider"] = "ferry"
         files.append(
             _exclusive(
@@ -390,7 +394,7 @@ def prepare_apply(
                 tomlkit.dumps(role_document),
                 _record(snapshot, role_path),
                 role_field,
-                {"model": role.model, "model_provider": "ferry"},
+                {"model": available[role.model], "model_provider": "ferry"},
             )
         )
     baseline = before
