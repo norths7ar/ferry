@@ -3,16 +3,19 @@ import type { components } from "../../api/schema";
 type Model = components["schemas"]["ModelView"];
 type Provider = components["schemas"]["ProviderView"];
 
-export type ModelChoice = { id: string; name: string; providerName: string };
+export type ModelChoice = {
+  id: string;
+  name: string;
+  providerName: string;
+  kind: Provider["kind"];
+};
 
 export function availableModels(models: Model[], providers: Provider[]): ModelChoice[] {
-  const providerNames = new Map(providers.map((provider) => [provider.id, provider.name]));
+  const byId = new Map(providers.map((provider) => [provider.id, provider]));
   return models
     .filter(
       (model) =>
-        model.visible &&
-        model.input_modalities.includes("text") &&
-        providerNames.has(model.provider_id),
+        model.visible && model.input_modalities.includes("text") && byId.has(model.provider_id),
     )
     .sort(
       (left, right) =>
@@ -21,6 +24,7 @@ export function availableModels(models: Model[], providers: Provider[]): ModelCh
     .map((model) => ({
       id: model.route_id,
       name: model.display_name,
-      providerName: providerNames.get(model.provider_id) ?? model.provider_id,
+      providerName: byId.get(model.provider_id)?.name ?? model.provider_id,
+      kind: byId.get(model.provider_id)?.kind ?? "custom",
     }));
 }

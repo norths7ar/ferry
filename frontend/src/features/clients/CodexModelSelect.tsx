@@ -1,6 +1,7 @@
 import { DropdownMenu } from "@radix-ui/themes";
 import { ChevronDown } from "lucide-react";
 
+import { ProviderIcon } from "../../components/BrandIcons";
 import type { ModelChoice } from "./available-models";
 
 export function CodexModelSelect({
@@ -40,6 +41,7 @@ export function CodexModelSelect({
           title={selected ? `${selected.name} · ${selected.providerName}` : caption}
           disabled={disabled}
         >
+          {selected && <ProviderIcon kind={selected.kind} size={17} />}
           <span>{caption}</span>
           <ChevronDown size={14} aria-hidden="true" />
         </button>
@@ -50,6 +52,7 @@ export function CodexModelSelect({
           {models.map((model) => (
             <DropdownMenu.RadioItem key={model.id} value={model.id}>
               <span className="harness-model-option">
+                <ProviderIcon kind={model.kind} size={17} />
                 <span>{model.name}</span>
                 <small>{model.providerName}</small>
               </span>

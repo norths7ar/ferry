@@ -1,6 +1,15 @@
 import { useRef } from "react";
 import { Callout, Heading, Text } from "@radix-ui/themes";
-import { AlertTriangle, Check, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  RefreshCw,
+  ArrowRight,
+  Laptop,
+  Sailboat,
+  Waypoints,
+  RotateCcw,
+} from "lucide-react";
 
 import { ClientIcon } from "../../components/BrandIcons";
 import { ErrorNotice } from "../../components/ui";
@@ -64,13 +73,27 @@ export function ClientPanel({ client, models }: { client: Client; models: ModelC
   return (
     <section
       className="harness-client"
+      data-client={client}
       aria-labelledby={`${client}-heading`}
       ref={section}
       tabIndex={-1}
     >
       <header className="harness-header">
+        <svg
+          className="harness-waves"
+          viewBox="0 0 400 110"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {Array.from({ length: 16 }, (_, i) => (
+            <path
+              key={i}
+              d={`M0 ${95 + i * 3} C176 ${94 + i * 4},200 ${-72 + i * 13},304 ${46 + i * 3} S415 ${-38 + i * 3},480 60`}
+            />
+          ))}
+        </svg>
         <div className="harness-heading">
-          <ClientIcon client={client} size={24} />
+          <ClientIcon client={client} size={44} />
           <Heading id={`${client}-heading`} as="h2" size="5">
             {name}
           </Heading>
@@ -113,7 +136,7 @@ export function ClientPanel({ client, models }: { client: Client; models: ModelC
           disabled={busy}
           onSelect={configuration.selectTarget}
         />
-        {client === "codex" && (
+        {client === "codex" ? (
           <>
             <div className="harness-setting">
               <span className="harness-setting-label">主模型</span>
@@ -142,6 +165,20 @@ export function ClientPanel({ client, models }: { client: Client; models: ModelC
               </Text>
             )}
           </>
+        ) : (
+          <div className="harness-setting harness-route">
+            <span className="harness-setting-label">
+              {checked?.configured ? "请求路径" : "接入后的请求路径"}
+            </span>
+            <div>
+              <Laptop size={17} /> Harness
+              <i />
+              <Sailboat size={17} /> Ferry
+              <i />
+              <Waypoints size={17} />
+              提供商
+            </div>
+          </div>
         )}
       </div>
 
@@ -166,7 +203,8 @@ export function ClientPanel({ client, models }: { client: Client; models: ModelC
             ? "生成预览…"
             : checked?.configured
               ? "更新接入配置"
-              : "接入 Ferry"}
+              : "预览接入"}
+          <ArrowRight size={15} />
         </button>
         {checked?.managed && (
           <button
@@ -175,6 +213,7 @@ export function ClientPanel({ client, models }: { client: Client; models: ModelC
             disabled={busy || !checked.recoverable}
             onClick={(event) => preview("restore", event.currentTarget)}
           >
+            <RotateCcw size={14} />
             {pendingPreview === "restore" ? "生成预览…" : "恢复原配置"}
           </button>
         )}

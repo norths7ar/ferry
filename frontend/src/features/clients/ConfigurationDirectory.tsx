@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Dialog, Flex, TextField } from "@radix-ui/themes";
-import { Pencil } from "lucide-react";
+import { Folder, Pencil } from "lucide-react";
 
 import { Field } from "../../components/ui";
 import { clientNames, type Client } from "./client-config";
@@ -28,7 +28,10 @@ export function ConfigurationDirectory({
 
   return (
     <div className="harness-setting" ref={setting} tabIndex={-1}>
-      <span className="harness-setting-label">配置路径</span>
+      <span className="harness-setting-label">
+        <Folder size={15} />
+        配置路径
+      </span>
       <button
         type="button"
         className="harness-choice harness-path"
