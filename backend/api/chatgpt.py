@@ -1,5 +1,6 @@
 """Direct subscription setup without a prerequisite provider-creation workflow."""
 
+from dataclasses import replace
 from typing import Literal
 from uuid import uuid4
 
@@ -11,6 +12,7 @@ from backend.providers import create_provider
 from backend.storage import ProviderRecord, Storage
 
 from .common import ERROR_RESPONSES, APIError, ManagementRoute, get_auth, get_storage
+from .providers import ProviderSlug
 
 router = APIRouter(
     prefix="/chatgpt", tags=["ChatGPT"], route_class=ManagementRoute, responses=ERROR_RESPONSES
@@ -33,6 +35,7 @@ class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     method: Literal["browser", "device"] = "browser"
     open_browser: bool = False
+    slug: ProviderSlug | None = None
 
 
 class LoginStarted(BaseModel):
@@ -82,11 +85,8 @@ async def login(body: LoginRequest, request: Request) -> LoginStarted:
     storage = get_storage(request)
     provider = subscription(storage)
     if provider is None:
-        identifier = (
-            "chatgpt" if storage.providers.get("chatgpt") is None else "chatgpt-" + uuid4().hex
-        )
-        provider = create_provider(identifier, "chatgpt", name="ChatGPT 订阅")
-        storage.providers.save(provider)
+        provider = create_provider(uuid4().hex, "chatgpt", name="ChatGPT 订阅")
+        provider = storage.providers.save(replace(provider, slug=body.slug or ""))
     try:
         prompt = await get_auth(request).start(
             provider.id, device=body.method == "device", open_browser=body.open_browser

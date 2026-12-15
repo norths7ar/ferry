@@ -109,7 +109,12 @@ class Gateway:
         return {
             "object": "list",
             "data": [
-                {"id": item.route_id, "object": "model", "created": 0, "owned_by": item.provider_id}
+                {
+                    "id": item.public_id,
+                    "object": "model",
+                    "created": 0,
+                    "owned_by": item.provider_slug,
+                }
                 for item in self.storage.models.list()
                 if item.visible
             ],

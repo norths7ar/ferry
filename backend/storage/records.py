@@ -1,6 +1,7 @@
 """Internal persistence records; credentials are deliberately separate."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from urllib.parse import quote
 
 
 @dataclass(frozen=True, slots=True)
@@ -12,6 +13,7 @@ class ProviderRecord:
     kind: str
     protocol: str
     base_url: str
+    slug: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +33,13 @@ class ModelRecord:
     supports_reasoning: bool | None = None
     codex_context_window: int | None = None
     codex_max_context_window: int | None = None
+    provider_slug: str = field(default="", compare=False)
+
+    @property
+    def public_id(self) -> str:
+        if not self.provider_slug:
+            raise ValueError("Public model IDs require a provider prefix")
+        return f"{self.provider_slug}/{quote(self.native_model_id, safe='')}"
 
 
 @dataclass(frozen=True, slots=True)

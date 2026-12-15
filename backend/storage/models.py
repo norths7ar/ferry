@@ -144,9 +144,9 @@ class Models:
     def list(self, provider_id: str | None = None) -> list[ModelRecord]:
         sql = (
             "SELECT route_id, provider_id, native_model_id, display_name, context_length, "
-            "input_modalities, reasoning_levels, visible, priority, protocol, "
+            "input_modalities, reasoning_levels, visible, priority, models.protocol, "
             "max_input_tokens, max_output_tokens, supports_reasoning, "
-            "codex_context_window, codex_max_context_window FROM models"
+            "codex_context_window, codex_max_context_window, providers.slug FROM models JOIN providers ON providers.id=models.provider_id"
         )
         parameters: tuple[str, ...] = ()
         if provider_id is not None:
@@ -169,6 +169,7 @@ class Models:
                 None if row[12] is None else bool(row[12]),
                 row[13],
                 row[14],
+                row[15],
             )
             for row in self._db.execute(sql + " ORDER BY priority DESC, route_id", parameters)
         ]

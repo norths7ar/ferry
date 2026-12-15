@@ -7,12 +7,15 @@ from backend.storage import ModelRecord, ProviderRecord, Storage
 
 def resolve(storage: Storage, requested_model: str) -> tuple[ProviderRecord, ModelRecord, Protocol]:
     models = storage.models.list()
-    matched = next((model for model in models if model.route_id == requested_model), None)
+    matched = next(
+        (model for model in models if requested_model in (model.public_id, model.route_id)), None
+    )
     if matched is None:
         candidates = [model for model in models if model.native_model_id == requested_model]
         if len(candidates) > 1:
             raise ProtocolError(
-                "Model identifier is ambiguous; use its route ID", code="ambiguous_model"
+                "Model identifier is ambiguous; use the full ID from /v1/models",
+                code="ambiguous_model",
             )
         if not candidates:
             raise ProtocolError("Model route does not exist", code="model_not_found", status=404)

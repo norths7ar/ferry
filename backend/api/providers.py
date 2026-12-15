@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Annotated, Literal
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import uuid4
@@ -44,6 +44,7 @@ type ProviderKind = Literal[
     "custom",
 ]
 type NonemptyString = Annotated[str, Field(min_length=1)]
+type ProviderSlug = Annotated[str, Field(max_length=64, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
 type ProviderID = Annotated[str, Field(min_length=1, pattern=r"^[A-Za-z0-9_.-]+$")]
 
 _SECRET_QUERY_KEYS = {
@@ -95,6 +96,7 @@ def validate_public_base_url(value: str) -> str:
 
 
 class ProviderCreate(APIModel):
+    slug: ProviderSlug | None = None
     id: ProviderID | None = None
     kind: ProviderKind
     name: NonemptyString | None = None
@@ -116,6 +118,7 @@ class ProviderCreate(APIModel):
 
 
 class ProviderUpdate(APIModel):
+    slug: ProviderSlug | None = None
     name: NonemptyString | None = None
     base_url: NonemptyString | None = None
     protocol: Protocol | None = None
@@ -133,6 +136,7 @@ class ProviderUpdate(APIModel):
 
 
 class ProviderView(APIModel):
+    slug: str
     id: str
     name: str
     kind: ProviderKind
@@ -158,6 +162,7 @@ class DestinationView(APIModel):
 
 
 class PresetView(APIModel):
+    suggested_slug: str
     id: str
     name: str
     authentication: Literal["api-key", "oauth", "optional-key"]
@@ -204,10 +209,11 @@ router = APIRouter(
 
 
 @router.get("/presets", response_model=list[PresetView], status_code=200)
-async def list_presets() -> list[PresetView]:
+async def list_presets(request: Request) -> list[PresetView]:
     return [
         PresetView(
             id=definition.id,
+            suggested_slug=get_storage(request).providers.suggested_slug(definition.id),
             name=definition.name,
             authentication=definition.authentication,
             default_protocol=definition.destinations[0].protocol
@@ -259,7 +265,7 @@ async def add_provider(request: Request, body: ProviderCreate) -> ProviderView:
         base_url=body.base_url,
         protocol=body.protocol,
     )
-    storage.providers.save(record)
+    record = storage.providers.save(replace(record, slug=body.slug or ""))
     return provider_view(storage, record)
 
 
@@ -279,6 +285,7 @@ async def update_provider(request: Request, provider_id: str, body: ProviderUpda
         previous.kind,
         body.protocol if body.protocol is not None else previous.protocol,
         body.base_url if body.base_url is not None else previous.base_url,
+        body.slug or previous.slug,
     )
     validate_provider(updated)
     storage.providers.save(updated)

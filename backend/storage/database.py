@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -14,7 +15,7 @@ from backend.storage.requests import Requests
 _SCHEMA = (
     """CREATE TABLE IF NOT EXISTS providers (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
-        protocol TEXT NOT NULL, base_url TEXT NOT NULL)""",
+        protocol TEXT NOT NULL, base_url TEXT NOT NULL, slug TEXT NOT NULL UNIQUE)""",
     """CREATE TABLE IF NOT EXISTS credentials (
         provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
         name TEXT NOT NULL, protection TEXT NOT NULL, ciphertext BLOB NOT NULL,
@@ -52,7 +53,17 @@ class Providers:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._db = connection
 
-    def save(self, record: ProviderRecord) -> None:
+    def suggested_slug(self, kind: str) -> str:
+        base = {"mimo": "xiaomi", "google-ai-studio": "google"}.get(kind, kind)
+        reserved = {key for item in self.list() for key in (item.slug, item.id)}
+        slug = base
+        suffix = 2
+        while slug in reserved:
+            slug = f"{base}-{suffix}"
+            suffix += 1
+        return slug
+
+    def save(self, record: ProviderRecord) -> ProviderRecord:
         endpoint = urlsplit(record.base_url)
         if endpoint.scheme not in {"http", "https"} or not endpoint.hostname:
             raise ValueError("Provider base URL must be an HTTP or HTTPS address")
@@ -66,12 +77,31 @@ class Providers:
                 ).fetchone()
             ):
                 raise ValueError("Ferry supports one ChatGPT subscription connection")
+            if not record.slug:
+                previous = self.get(record.id)
+                record = replace(
+                    record, slug=previous.slug if previous else self.suggested_slug(record.kind)
+                )
+            # Legacy routes use internal IDs as prefixes. Never let a new name shadow one.
+            if self._db.execute(
+                "SELECT 1 FROM providers WHERE id<>? AND (id=? OR slug IN (?, ?))",
+                (record.id, record.slug, record.slug, record.id),
+            ).fetchone():
+                raise sqlite3.IntegrityError("Provider routing prefix already in use")
             self._db.execute(
-                """INSERT INTO providers VALUES (?, ?, ?, ?, ?)
+                """INSERT INTO providers (id, name, kind, protocol, base_url, slug) VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=excluded.kind,
-                protocol=excluded.protocol, base_url=excluded.base_url""",
-                (record.id, record.name, record.kind, record.protocol, record.base_url),
+                protocol=excluded.protocol, base_url=excluded.base_url, slug=excluded.slug""",
+                (
+                    record.id,
+                    record.name,
+                    record.kind,
+                    record.protocol,
+                    record.base_url,
+                    record.slug,
+                ),
             )
+        return record
 
     def list(self) -> list[ProviderRecord]:
         return [

@@ -53,6 +53,7 @@ class SourceView(APIModel):
 
 
 class ModelView(APIModel):
+    public_id: str
     route_id: str
     provider_id: str
     native_model_id: str
@@ -98,9 +99,15 @@ class ClearOverridesInput(APIModel):
 def model_view(storage: Storage, record: ModelRecord) -> ModelView:
     sources = storage.models.sources(record.route_id)
     resolved, field_sources = sources.resolve(record)
+    values = asdict(resolved)
+    values.pop("provider_slug")
     return ModelView.model_validate(
-        asdict(resolved)
-        | {"sources": SourceView.model_validate(sources), "field_sources": field_sources}
+        values
+        | {
+            "public_id": resolved.public_id,
+            "sources": SourceView.model_validate(sources),
+            "field_sources": field_sources,
+        }
     )
 
 

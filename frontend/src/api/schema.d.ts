@@ -738,6 +738,7 @@ export interface components {
        * @default false
        */
       open_browser?: boolean;
+      slug?: components["schemas"]["ProviderSlug"] | null;
     };
     /**
      * LoginStarted
@@ -889,6 +890,8 @@ export interface components {
       protocol?: components["schemas"]["Protocol"] | null;
       /** Provider Id */
       provider_id: string;
+      /** Public Id */
+      public_id: string;
       /** Reasoning Levels */
       reasoning_levels: string[];
       /** Route Id */
@@ -944,6 +947,8 @@ export interface components {
       name: string;
       /** Protocols */
       protocols: components["schemas"]["Protocol"][];
+      /** Suggested Slug */
+      suggested_slug: string;
     };
     /** @enum {string} */
     Protocol: "openai-chat" | "openai-responses" | "anthropic" | "google-genai";
@@ -955,6 +960,7 @@ export interface components {
       kind: components["schemas"]["ProviderKind"];
       name?: components["schemas"]["NonemptyString"] | null;
       protocol?: components["schemas"]["Protocol"] | null;
+      slug?: components["schemas"]["ProviderSlug"] | null;
     };
     ProviderID: string;
     /** @enum {string} */
@@ -967,11 +973,13 @@ export interface components {
       | "opencode-go"
       | "google-ai-studio"
       | "custom";
+    ProviderSlug: string;
     /** ProviderUpdate */
     ProviderUpdate: {
       base_url?: components["schemas"]["NonemptyString"] | null;
       name?: components["schemas"]["NonemptyString"] | null;
       protocol?: components["schemas"]["Protocol"] | null;
+      slug?: components["schemas"]["ProviderSlug"] | null;
     };
     /** ProviderView */
     ProviderView: {
@@ -985,6 +993,8 @@ export interface components {
       /** Name */
       name: string;
       protocol: components["schemas"]["Protocol"];
+      /** Slug */
+      slug: string;
     };
     /** RequestBucket */
     RequestBucket: {
