@@ -41,4 +41,4 @@ Ferry 面向本机使用。管理接口可以修改连接和客户端配置，�
 
 后端运行时可在 `frontend/` 执行 `pnpm dev`，开发服务器将 API 请求代理给本机后端。后端使用自定义地址时，通过 `VITE_API_PROXY` 指定代理目标。管理接口变更后执行 `pnpm generate:api`，从后端离线生成 TypeScript 类型。
 
-设计取舍见[架构设计](docs/architecture.md)，协议转换和使用限制见[协议支持](docs/protocols.md)。
+系统职责见[架构设计](docs/architecture.md)，页面布局与交互取舍见[前端设计](docs/frontend.md)，协议转换和使用限制见[协议支持](docs/protocols.md)。
