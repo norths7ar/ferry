@@ -1,5 +1,6 @@
 import { DropdownMenu } from "@radix-ui/themes";
 import { ChevronDown } from "lucide-react";
+import { ChoiceMenu } from "../../components/ChoiceMenu";
 import { ProviderIcon } from "../../components/BrandIcons";
 
 export function FilterSelect({
@@ -17,12 +18,15 @@ export function FilterSelect({
 }) {
   const selected = options.find((option) => option.value === value);
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger>
+    <ChoiceMenu
+      value={value}
+      onValueChange={onValueChange}
+      label={label}
+      trigger={
         <button
           type="button"
-          className={`filter-select ${className}`}
           aria-label={label}
+          className={`filter-select ${className}`}
           aria-description={selected?.label}
           title={selected?.label}
         >
@@ -30,17 +34,15 @@ export function FilterSelect({
           <span>{selected?.label}</span>
           <ChevronDown size={14} aria-hidden="true" />
         </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="start" className="filter-select-menu" collisionPadding={12}>
-        <DropdownMenu.RadioGroup value={value} onValueChange={onValueChange} aria-label={label}>
-          {options.map((option) => (
-            <DropdownMenu.RadioItem key={option.value} value={option.value}>
-              {option.kind && <ProviderIcon kind={option.kind} size={17} />}
-              {option.label}
-            </DropdownMenu.RadioItem>
-          ))}
-        </DropdownMenu.RadioGroup>
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
+      }
+      content={{ align: "start", className: "filter-select-menu" }}
+    >
+      {options.map((option) => (
+        <DropdownMenu.RadioItem key={option.value} value={option.value}>
+          {option.kind && <ProviderIcon kind={option.kind} size={17} />}
+          {option.label}
+        </DropdownMenu.RadioItem>
+      ))}
+    </ChoiceMenu>
   );
 }

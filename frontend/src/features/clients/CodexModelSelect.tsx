@@ -1,5 +1,6 @@
 import { DropdownMenu } from "@radix-ui/themes";
 import { ChevronDown } from "lucide-react";
+import { ChoiceMenu } from "../../components/ChoiceMenu";
 
 import { ProviderIcon } from "../../components/BrandIcons";
 import type { ModelChoice } from "./available-models";
@@ -32,35 +33,36 @@ export function CodexModelSelect({
         : "选择模型";
 
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger>
+    <ChoiceMenu
+      value={value}
+      onValueChange={onChange}
+      label={label}
+      trigger={
         <button
           type="button"
-          className="harness-choice"
           aria-label={label}
-          title={selected ? `${selected.name} · ${selected.providerName}` : caption}
+          className="harness-choice"
           disabled={disabled}
+          title={selected ? `${selected.name} · ${selected.providerName}` : caption}
         >
           {selected && <ProviderIcon kind={selected.kind} size={17} />}
           <span>{caption}</span>
           <ChevronDown size={14} aria-hidden="true" />
         </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="end" collisionPadding={12} className="harness-model-menu">
-        <DropdownMenu.RadioGroup value={value} onValueChange={onChange} aria-label={label}>
-          {optional && <DropdownMenu.RadioItem value="">{originalSetting}</DropdownMenu.RadioItem>}
-          {models.map((model) => (
-            <DropdownMenu.RadioItem key={model.id} value={model.id}>
-              <span className="harness-model-option">
-                <ProviderIcon kind={model.kind} size={17} />
-                <span>{model.name}</span>
-                <small>{model.providerName}</small>
-              </span>
-            </DropdownMenu.RadioItem>
-          ))}
-        </DropdownMenu.RadioGroup>
-        {!models.length && <DropdownMenu.Item disabled>暂无可用文本模型</DropdownMenu.Item>}
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
+      }
+      content={{ align: "end", className: "harness-model-menu" }}
+      footer={!models.length && <DropdownMenu.Item disabled>暂无可用文本模型</DropdownMenu.Item>}
+    >
+      {optional && <DropdownMenu.RadioItem value="">{originalSetting}</DropdownMenu.RadioItem>}
+      {models.map((model) => (
+        <DropdownMenu.RadioItem key={model.id} value={model.id}>
+          <span className="harness-model-option">
+            <ProviderIcon kind={model.kind} size={17} />
+            <span>{model.name}</span>
+            <small>{model.providerName}</small>
+          </span>
+        </DropdownMenu.RadioItem>
+      ))}
+    </ChoiceMenu>
   );
 }
