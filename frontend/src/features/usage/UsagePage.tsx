@@ -1,9 +1,13 @@
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Flex, Text } from "@radix-ui/themes";
+import { useEffect, useMemo, useState } from "react";
+import { focusManager, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { modelsQuery, providersQuery } from "../../api/queries";
-import { requestsQuery, requestSummaryQuery, REQUEST_PAGE_SIZE } from "./queries";
+import {
+  requestsQuery,
+  requestSummaryQuery,
+  requestTrendQuery,
+  REQUEST_PAGE_SIZE,
+} from "./queries";
 import { ErrorNotice, Loading, WorkSurface } from "../../components/ui";
 import { TimeRangeFilter, type TimeRange } from "./TimeRangeFilter";
 import { FilterSelect } from "./FilterSelect";
@@ -12,6 +16,7 @@ import "./usage.css";
 import { RequestTable, UsageSummary } from "./Observations";
 
 function computePresetStart(range: TimeRange, anchorMs: number): string {
+  if (range === "1h") return new Date(anchorMs - 3600 * 1000).toISOString();
   if (range === "24h") return new Date(anchorMs - 24 * 3600 * 1000).toISOString();
   if (range === "7d") return new Date(anchorMs - 7 * 24 * 3600 * 1000).toISOString();
   if (range === "30d") return new Date(anchorMs - 30 * 24 * 3600 * 1000).toISOString();
@@ -28,6 +33,20 @@ export function UsagePage() {
   const [customEnd, setCustomEnd] = useState("");
   const [offset, setOffset] = useState(0);
 
+  function restart() {
+    setAnchorMs(Date.now());
+    setOffset(0);
+  }
+
+  // Advance relative windows together, keeping the same bounds across pages.
+  useEffect(
+    () =>
+      focusManager.subscribe((focused) => {
+        if (focused && range !== "custom") setAnchorMs(Date.now());
+      }),
+    [range],
+  );
+
   const providers = useQuery(providersQuery);
   const models = useQuery(modelsQuery);
 
@@ -42,13 +61,19 @@ export function UsagePage() {
             ? new Date(customStart).toISOString()
             : ""
           : computePresetStart(range, anchorMs),
-      end: range === "custom" && customEnd ? new Date(customEnd).toISOString() : "",
+      end:
+        range === "custom"
+          ? customEnd
+            ? new Date(customEnd).toISOString()
+            : ""
+          : new Date(anchorMs).toISOString(),
     }),
     [providerId, modelFilter, status, range, customStart, customEnd, anchorMs],
   );
 
   const records = useQuery(requestsQuery(filters, offset));
   const summary = useQuery(requestSummaryQuery(filters));
+  const trend = useQuery(requestTrendQuery(filters));
 
   const uniqueModelIds = [...new Set((models.data ?? []).map((item) => item.native_model_id))];
   const hasFilters = !!(providerId || status || modelFilter.trim() || range !== "24h");
@@ -62,14 +87,13 @@ export function UsagePage() {
           end={customEnd}
           onPresetChange={(next) => {
             setRange(next);
-            setAnchorMs(Date.now());
-            setOffset(0);
+            restart();
           }}
           onCustomApply={(start, end) => {
             setCustomStart(start);
             setCustomEnd(end);
             setRange("custom");
-            setOffset(0);
+            restart();
           }}
         />
         <div className="usage-filters">
@@ -79,13 +103,14 @@ export function UsagePage() {
             className="usage-provider"
             onValueChange={(value) => {
               setProviderId(value);
-              setOffset(0);
+              restart();
             }}
             options={[
               { value: "", label: "全部提供商" },
               ...(providers.data ?? []).map((provider) => ({
                 value: provider.id,
                 label: provider.name,
+                kind: provider.kind,
               })),
             ]}
           />
@@ -95,7 +120,7 @@ export function UsagePage() {
             className="usage-status"
             onValueChange={(value) => {
               setStatus(value);
-              setOffset(0);
+              restart();
             }}
             options={[
               { value: "", label: "全部状态" },
@@ -109,7 +134,7 @@ export function UsagePage() {
               value={modelFilter}
               onValueChange={(value) => {
                 setModelFilter(value);
-                setOffset(0);
+                restart();
               }}
               options={uniqueModelIds}
               label="模型筛选"
@@ -118,28 +143,39 @@ export function UsagePage() {
           </div>
           <button
             type="button"
-            className="usage-reset"
+            className="btn-sec"
+            title="重置筛选"
+            aria-label="重置筛选"
             disabled={!hasFilters}
             onClick={() => {
               setRange("24h");
-              setAnchorMs(Date.now());
               setProviderId("");
               setStatus("");
               setModelFilter("");
               setCustomStart("");
               setCustomEnd("");
-              setOffset(0);
+              restart();
             }}
           >
-            <RotateCcw size={13} />
-            重置
+            <RotateCcw size={16} />
           </button>
         </div>
       </div>
 
-      <ErrorNotice error={records.error || summary.error || providers.error || models.error} />
+      {range === "custom" && (
+        <div className="usage-period">
+          {customStart.replace("T", " ") || "不限"} 至 {customEnd.replace("T", " ") || "不限"}
+        </div>
+      )}
+      <ErrorNotice
+        error={records.error || summary.error || trend.error || providers.error || models.error}
+      />
 
-      {summary.isPending ? <Loading /> : summary.data && <UsageSummary summary={summary.data} />}
+      {summary.isPending || trend.isPending ? (
+        <Loading />
+      ) : (
+        summary.data && <UsageSummary summary={summary.data} trend={trend.data ?? []} />
+      )}
 
       {records.isPending ? (
         <Loading />
@@ -148,39 +184,32 @@ export function UsagePage() {
           <>
             <RequestTable
               requests={records.data.items}
-              providers={
-                new Map((providers.data || []).map((provider) => [provider.id, provider.name]))
-              }
+              providers={new Map((providers.data || []).map((provider) => [provider.id, provider]))}
             />
             {records.data.total > 0 && (
-              <Flex justify="between" align="center" gap="3" wrap="wrap">
-                <Text color="gray" size="2">
-                  共 {records.data.total} 条 · 第{" "}
-                  {Math.floor(records.data.offset / records.data.limit) + 1} 页
-                </Text>
-                <Flex gap="2">
-                  <button
-                    type="button"
-                    className="btn-sec sm"
-                    disabled={records.isPlaceholderData || offset === 0}
-                    onClick={() => setOffset(Math.max(0, offset - REQUEST_PAGE_SIZE))}
-                  >
-                    <ChevronLeft size={14} />
-                    上一页
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-sec sm"
-                    disabled={
-                      records.isPlaceholderData || offset + REQUEST_PAGE_SIZE >= records.data.total
-                    }
-                    onClick={() => setOffset(offset + REQUEST_PAGE_SIZE)}
-                  >
-                    下一页
-                    <ChevronRight size={14} />
-                  </button>
-                </Flex>
-              </Flex>
+              <footer className="usage-pages">
+                共 {records.data.total} 条
+                <button
+                  type="button"
+                  className="btn-sec"
+                  aria-label="上一页"
+                  disabled={offset === 0}
+                  onClick={() => setOffset(Math.max(0, offset - REQUEST_PAGE_SIZE))}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                {Math.floor(records.data.offset / records.data.limit) + 1} /{" "}
+                {Math.ceil(records.data.total / records.data.limit)}
+                <button
+                  type="button"
+                  className="btn-sec"
+                  aria-label="下一页"
+                  disabled={offset + REQUEST_PAGE_SIZE >= records.data.total}
+                  onClick={() => setOffset(offset + REQUEST_PAGE_SIZE)}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </footer>
             )}
           </>
         )

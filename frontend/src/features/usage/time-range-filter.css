@@ -1,44 +1,73 @@
 .time-range-filter {
-  display: flex;
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
-  gap: 14px;
+  width: min(100%, clamp(410px, 38cqw, 590px));
   min-width: 0;
 }
 .time-range-choice {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
   border: 0;
   padding: 8px 0;
   background: transparent;
-  color: var(--f-muted);
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
 }
 .time-range-choice[aria-pressed="true"] {
-  color: var(--f-accent-text);
+  color: var(--accent);
   font-weight: 600;
 }
-.time-range-choice[aria-pressed="true"]::after {
-  content: "";
+.time-range-choice:is(:hover, [aria-expanded="true"]) {
+  color: var(--accent);
+}
+.time-range-indicator {
   position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: currentColor;
-  border-radius: 2px;
+  inset: auto auto 0 0;
+  width: calc(100% / 6);
+  display: grid;
+  justify-items: center;
+  transition: transform 0.26s cubic-bezier(0.2, 0.78, 0.24, 1.2);
+}
+.time-range-indicator:before {
+  content: "";
+  width: 65%;
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent), #48a2ff);
+}
+@container (max-width:400px) {
+  .time-range-choice {
+    font-size: 12px;
+  }
+  .time-range-choice svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .time-range-indicator {
+    transition: none;
+  }
 }
 .time-range-choice:focus-visible,
 .time-range-popup button:focus-visible {
-  outline: 2px solid var(--f-accent-text);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .time-range-popup {
   width: 380px;
   max-width: calc(100vw - 24px);
   padding: 16px;
-  background: var(--f-raised);
-  border: 1px solid var(--f-border);
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  color: var(--f-text);
+  color: var(--ink);
   box-shadow: 0 12px 30px rgba(10, 30, 40, 0.16);
 }
 .time-range-endpoints {
@@ -53,10 +82,10 @@
 }
 .time-range-label {
   font-size: 12px;
-  color: var(--f-muted);
+  color: var(--muted);
 }
 .time-range-endpoint[data-active] .time-range-label {
-  color: var(--f-accent-text);
+  color: var(--accent);
   font-weight: 600;
 }
 .time-range-endpoint .rt-TextFieldRoot {
@@ -71,7 +100,7 @@
 .time-range-month button {
   border: 0;
   background: transparent;
-  color: var(--f-muted);
+  color: var(--muted);
   cursor: pointer;
   padding: 0;
   display: inline-flex;
@@ -84,7 +113,7 @@
 .time-range-calendar {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid var(--f-border);
+  border-top: 1px solid var(--line);
 }
 .time-range-month {
   display: flex;
@@ -107,21 +136,21 @@
 }
 .time-range-weekdays {
   text-align: center;
-  color: var(--f-muted);
+  color: var(--muted);
   font-size: 12px;
   margin-bottom: 6px;
 }
 .time-range-days button {
   border: 1px solid transparent;
   background: transparent;
-  color: var(--f-text);
+  color: var(--ink);
   font-size: 13px;
   height: 30px;
   border-radius: 6px;
   cursor: pointer;
 }
 .time-range-days button[data-outside] {
-  color: var(--f-muted);
+  color: var(--muted);
   opacity: 0.65;
 }
 .time-range-days button[aria-current="date"] {
@@ -132,14 +161,14 @@
   background: var(--f-hover);
 }
 .time-range-days button[aria-pressed="true"] {
-  background: var(--f-accent-text);
-  color: var(--f-raised);
+  background: var(--accent);
+  color: var(--paper);
   opacity: 1;
 }
 .time-range-error {
   margin: 12px 0 0;
   font-size: 12px;
-  color: var(--f-bad);
+  color: var(--bad);
 }
 .time-range-actions {
   display: flex;

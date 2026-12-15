@@ -1,20 +1,24 @@
 import { formatNumber, formatTime } from "../../lib/format";
-import { Table, Text, Tooltip } from "@radix-ui/themes";
+import { Table, Tooltip } from "@radix-ui/themes";
 import type { components } from "../../api/schema";
-import { DataTable, EmptyState, StatusBadge } from "../../components/ui";
+import { DataTable, EmptyState } from "../../components/ui";
+import { ProviderIcon } from "../../components/BrandIcons";
 
 type Summary = components["schemas"]["RequestSummary"];
+type Bucket = components["schemas"]["RequestBucket"];
 type RequestRecord = components["schemas"]["RequestView"];
+type Provider = components["schemas"]["ProviderView"];
 
 const compactTokens = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 2,
 });
 
-export function UsageSummary({ summary }: { summary: Summary }) {
+export function UsageSummary({ summary, trend }: { summary: Summary; trend: Bucket[] }) {
+  const peak = Math.max(1, ...trend.map((bucket) => bucket.count));
   const metrics = [
     ["请求总数", summary.total_requests],
-    ["错误", summary.error_count],
+    ["失败请求", summary.error_count],
     ["输入 Token", summary.input_tokens],
     ["输出 Token", summary.output_tokens],
     ["推理 Token", summary.reasoning_tokens],
@@ -23,94 +27,87 @@ export function UsageSummary({ summary }: { summary: Summary }) {
   return (
     <div className="metrics-strip">
       {metrics.map(([label, value], index) => (
-        <div className="metric-cell" key={label}>
-          <Text color="gray" size="1" as="div" className="metric-label">
-            {label}
-          </Text>
+        <div key={label}>
+          {label}
           <Tooltip content={formatNumber(value)}>
-            <Text
-              size="6"
-              weight="bold"
-              as="div"
-              tabIndex={0}
-              className={`mono metric-value${label === "错误" && value != null && value > 0 ? " metric-error" : ""}`}
-            >
+            <b tabIndex={0} className={label === "失败请求" && value ? "metric-error" : undefined}>
               {index >= 2 && value != null ? compactTokens.format(value) : formatNumber(value)}
-            </Text>
+            </b>
           </Tooltip>
         </div>
       ))}
+      <div className="request-trend">
+        请求趋势
+        <div>
+          {trend.map((bucket, index) => (
+            <Tooltip
+              key={index}
+              content={formatTime(bucket.start) + " 起 · " + formatNumber(bucket.count) + " 次"}
+            >
+              <i
+                style={{
+                  height: Math.max(4, (100 * bucket.count) / peak) + "%",
+                  opacity: bucket.count ? 1 : 0.15,
+                }}
+              />
+            </Tooltip>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
+
+const statusLabels: Record<string, string> = {
+  completed: "成功",
+  error: "失败",
+  cancelled: "取消",
+};
 
 export function RequestTable({
   requests,
   providers,
 }: {
   requests: RequestRecord[];
-  providers: ReadonlyMap<string, string>;
+  providers: ReadonlyMap<string, Provider>;
 }) {
   return (
     <div>
       <DataTable
         className="request-table"
-        columnWidths={[144, "auto", 88, 104, 192, 192, 300]}
-        headers={["时间", "提供商 / 模型", "状态", "耗时", "输入 / 输出", "推理 / 缓存", "错误码"]}
+        columnWidths={["13%", "16%", "14%", "7%", "8%", "14%", "14%", "14%"]}
+        headers={["时间", "模型", "提供商", "状态", "耗时", "输入 / 输出", "推理 / 缓存", "错误码"]}
       >
-        {requests.map((request) => (
-          <Table.Row key={request.id}>
-            <Table.Cell className="nowrap">
-              <Text size="2" color="gray">
-                {formatTime(request.started_at)}
-              </Text>
-            </Table.Cell>
-            <Table.Cell>
-              <Text as="div" size="2" weight="medium">
-                {providers.get(request.provider_id) ?? request.provider_id}
-              </Text>
-              <Text size="1" color="gray" className="mono">
-                {request.model_id}
-              </Text>
-            </Table.Cell>
-            <Table.Cell>
-              <StatusBadge
-                tone={
-                  request.status === "completed"
-                    ? "good"
-                    : request.status === "error"
-                      ? "bad"
-                      : "neutral"
-                }
-              >
-                {(
-                  { completed: "成功", error: "失败", cancelled: "取消" } as Record<string, string>
-                )[request.status] || request.status}
-              </StatusBadge>
-            </Table.Cell>
-            <Table.Cell className="nowrap">
-              <Text size="2" className="mono">
-                {(request.duration_ms / 1000).toFixed(2)}s
-              </Text>
-            </Table.Cell>
-            <Table.Cell className="nowrap">
-              <Text size="2" className="mono">
-                {formatNumber(request.input_tokens)} / {formatNumber(request.output_tokens)}
-              </Text>
-            </Table.Cell>
-            <Table.Cell className="nowrap">
-              <Text size="2" color="gray" className="mono">
-                {formatNumber(request.reasoning_tokens)} /{" "}
+        {requests.map((request) => {
+          const provider = providers.get(request.provider_id);
+          return (
+            <Table.Row key={request.id}>
+              <Table.Cell>{formatTime(request.started_at)}</Table.Cell>
+              <Table.Cell>{request.model_id}</Table.Cell>
+              <Table.Cell>
+                {provider && <ProviderIcon kind={provider.kind} size={17} />}
+                {provider?.name ?? request.provider_id}
+              </Table.Cell>
+              <Table.Cell>
+                <span className="request-status" data-status={request.status}>
+                  {statusLabels[request.status] ?? request.status}
+                </span>
+              </Table.Cell>
+              <Table.Cell>{(request.duration_ms / 1000).toFixed(2)} s</Table.Cell>
+              <Table.Cell>
+                {formatNumber(request.input_tokens)} <span>/</span>{" "}
+                {formatNumber(request.output_tokens)}
+              </Table.Cell>
+              <Table.Cell>
+                {formatNumber(request.reasoning_tokens)} <span>/</span>{" "}
                 {formatNumber(request.cached_input_tokens)}
-              </Text>
-            </Table.Cell>
-            <Table.Cell>
-              <Text color={request.error_code ? "red" : "gray"} size="1" className="mono">
+              </Table.Cell>
+              <Table.Cell className={request.error_code ? "request-error" : undefined}>
                 {request.error_code || "—"}
-              </Text>
-            </Table.Cell>
-          </Table.Row>
-        ))}
+              </Table.Cell>
+            </Table.Row>
+          );
+        })}
       </DataTable>
       {!requests.length && <EmptyState title="暂无请求记录" />}
     </div>

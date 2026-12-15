@@ -73,6 +73,11 @@ class RequestSummary(APIModel):
     cached_input_tokens: int | None
 
 
+class RequestBucket(APIModel):
+    start: AwareDatetime
+    count: int
+
+
 class Overview(APIModel):
     ready: bool
     shutting_down: bool
@@ -99,6 +104,16 @@ async def summarize_requests(
     request: Request, query: Annotated[RequestFilter, Query()]
 ) -> RequestSummary:
     return RequestSummary.model_validate(get_storage(request).requests.aggregate(**query.filters()))
+
+
+@router.get("/requests/trend", response_model=list[RequestBucket], status_code=200)
+async def request_trend(
+    request: Request, query: Annotated[RequestFilter, Query()]
+) -> list[RequestBucket]:
+    return [
+        RequestBucket(start=start, count=count)
+        for start, count in get_storage(request).requests.trend(**query.filters())
+    ]
 
 
 @router.get("/overview", response_model=Overview, status_code=200)

@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { api, queryString } from "../../api/client";
 import type { components } from "../../api/schema";
 
@@ -19,7 +19,7 @@ export function requestsQuery(filters: RequestFilters, offset: number) {
         `/api/requests${queryString({ ...filters, limit: REQUEST_PAGE_SIZE, offset })}`,
         { signal },
       ),
-    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: !filters.end,
   });
 }
 
@@ -30,6 +30,17 @@ export function requestSummaryQuery(filters: RequestFilters) {
       api<components["schemas"]["RequestSummary"]>(`/api/requests/summary${queryString(filters)}`, {
         signal,
       }),
-    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: !filters.end,
+  });
+}
+
+export function requestTrendQuery(filters: RequestFilters) {
+  return queryOptions({
+    queryKey: ["request-trend", filters],
+    queryFn: ({ signal }) =>
+      api<components["schemas"]["RequestBucket"][]>(`/api/requests/trend${queryString(filters)}`, {
+        signal,
+      }),
+    refetchOnWindowFocus: !filters.end,
   });
 }

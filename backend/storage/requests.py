@@ -95,6 +95,42 @@ class Requests:
     def recent(self, limit: int = 100) -> list[RequestRecord]:
         return self.query(limit=limit).items
 
+    def trend(
+        self,
+        *,
+        provider_id: str | None = None,
+        model_id: str | None = None,
+        status: str | None = None,
+        start: str | None = None,
+        end: str | None = None,
+    ) -> list[tuple[datetime, int]]:
+        """Count requests in adjacent half-open intervals using the timestamp indexes."""
+        if start is None:
+            where, parameters = _where(provider_id, model_id, status, None, end)
+            start = self._db.execute(
+                "SELECT MIN(started_at) FROM requests" + where, parameters
+            ).fetchone()[0]
+            if start is None:
+                return []
+        lower = datetime.fromisoformat(utc_timestamp(start))
+        upper = datetime.fromisoformat(utc_timestamp(end)) if end else datetime.now(UTC)
+        if lower >= upper:
+            return []
+        size = 48
+        bounds = [lower + (upper - lower) * (i / size) for i in range(size + 1)]
+        # Express bucket boundaries in the same canonical form used by list and summary.
+        edges = [t.isoformat(timespec="microseconds") for t in bounds]
+        filters, values = _where(provider_id, model_id, status, None, None)
+        query = (
+            "WITH buckets(i, lo, hi) AS (VALUES " + ",".join("(?,?,?)" for _ in range(size)) + ") "
+            "SELECT i, (SELECT COUNT(*) FROM requests"
+            + filters
+            + (" AND " if filters else " WHERE ")
+            + "started_at>=lo AND started_at<hi) FROM buckets ORDER BY i"
+        )
+        params = [v for i in range(size) for v in (i, edges[i], edges[i + 1])]
+        return [(bounds[i], count) for i, count in self._db.execute(query, (*params, *values))]
+
     def aggregate(
         self,
         *,

@@ -3,10 +3,11 @@ import { Popover, TextField } from "@radix-ui/themes";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import "./time-range-filter.css";
 
-export type TimeRange = "24h" | "7d" | "30d" | "all" | "custom";
+export type TimeRange = "1h" | "24h" | "7d" | "30d" | "all" | "custom";
 type Endpoint = "start" | "end";
 type Draft = { date: string; time: string };
 const presets = [
+  ["1h", "1 小时"],
   ["24h", "24 小时"],
   ["7d", "7 天"],
   ["30d", "30 天"],
@@ -134,6 +135,7 @@ export function TimeRangeFilter({
                 : undefined
             }
           >
+            <CalendarDays size={15} />
             自定义
           </button>
         </Popover.Trigger>
@@ -319,17 +321,24 @@ export function TimeRangeFilter({
             )}
             <div className="time-range-actions">
               <Popover.Close>
-                <button type="button" className="btn-sec sm">
+                <button type="button" className="btn-sec">
                   取消
                 </button>
               </Popover.Close>
-              <button type="submit" className="btn-primary sm">
+              <button type="submit" className="btn-primary">
                 应用
               </button>
             </div>
           </form>
         </Popover.Content>
       </Popover.Root>
+      <i
+        className="time-range-indicator"
+        aria-hidden="true"
+        style={{
+          transform: `translateX(${(value === "custom" ? presets.length : presets.findIndex(([key]) => key === value)) * 100}%)`,
+        }}
+      />
     </div>
   );
 }
