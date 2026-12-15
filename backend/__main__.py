@@ -11,7 +11,7 @@ from contextlib import suppress
 
 import uvicorn
 
-from backend.config import RuntimeConfig, load_runtime_config
+from backend.config import DEFAULT_PORT, RuntimeConfig, load_runtime_config
 
 
 async def serve_managed(config: RuntimeConfig, event_name: str | None) -> None:
@@ -55,7 +55,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     serve_parser = subparsers.add_parser("serve", help="Run the Ferry HTTP server")
     serve_parser.add_argument("--host", default=None, help="Bind host (default: 127.0.0.1)")
-    serve_parser.add_argument("--port", type=int, default=None, help="Bind port (default: 18083)")
+    serve_parser.add_argument(
+        "--port", type=int, default=None, help=f"Bind port (default: {DEFAULT_PORT})"
+    )
     serve_parser.add_argument("--data-dir", default=None, help="Data directory path")
     serve_parser.add_argument("--reload", action="store_true", help="Enable auto-reload")
     serve_parser.add_argument("--shutdown-event", help=argparse.SUPPRESS)

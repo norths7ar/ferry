@@ -18,7 +18,7 @@ function ServiceStatus() {
   const label = health.isError
     ? "服务未连接"
     : health.data?.ok
-      ? `${window.location.hostname}:${health.data.port ?? (window.location.port || 18083)}`
+      ? `${window.location.hostname}:${health.data.port ?? (window.location.port || 18081)}`
       : health.isPending
         ? "连接中…"
         : health.data?.detail || "未就绪";
