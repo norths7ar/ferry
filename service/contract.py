@@ -1,4 +1,4 @@
-"""Service Desk v1 results and private, versioned runtime records."""
+"""Public v1 service responses and private runtime records for Ferry."""
 
 from dataclasses import dataclass
 from typing import Literal

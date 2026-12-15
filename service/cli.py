@@ -1,4 +1,4 @@
-"""Public Service Desk v1 CLI; diagnostics never contaminate JSON stdout."""
+"""Manage Ferry locally, keeping diagnostics separate from JSON output."""
 
 import argparse
 import json
