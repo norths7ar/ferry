@@ -282,8 +282,8 @@ class Models:
             sources = self.sources(route_id)
             previous = sources.manual if source == "manual" else sources.static
             remaining = previous.model_dump(exclude_unset=True) if fields is not None else {}
-            for field in fields or ():
-                remaining.pop(field, None)
+            for field_name in fields or ():
+                remaining.pop(field_name, None)
             patch = MetadataPatch.model_validate(remaining)
             return self._materialize(
                 record,

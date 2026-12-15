@@ -6,7 +6,7 @@ Ferry 是运行在 Windows 本机的个人模型网关。你可以把多个提�
 
 ## 从源码启动
 
-在 Windows 11 上准备好 uv、Python 3.14、Node.js 和 pnpm。前端版本要求见 [package.json](frontend/package.json)。在仓库根目录用 PowerShell 执行：
+在 Windows 11 上准备好 Git、uv 0.13.14 或更高版本、常规版 CPython 3.15.2、Node.js 和 pnpm。前端版本要求见 [package.json](frontend/package.json)。首次同步时，uv 会按锁文件从 GitHub 获取 `local-service`。在 Ferry 根目录用 PowerShell 执行：
 
 ```powershell
 uv sync --locked
@@ -33,7 +33,9 @@ uv run --locked python -m service start
 
 Ferry 自带后台服务管理命令。在仓库根目录执行 `uv run --locked python -m service status` 查看状态。将 `status` 换成 `start`、`restart` 或 `stop` 即可启动、重启或停止服务。
 
-所有命令都支持 `--host`（监听地址）、`--port`（端口）和 `--data-dir`（数据目录）。查询和管理时沿用启动参数。要更换端口或数据目录，先用原参数停止服务，再用新参数启动。
+所有命令都支持 `--host`（监听地址）、`--port`（端口）和 `--data-dir`（数据目录），分别优先于 `FERRY_HOST`、`FERRY_PORT` 和 `FERRY_DATA_DIR`。查询和管理时沿用启动参数。要更换端口或数据目录，先用原参数停止服务，再用新参数启动。
+
+`local-service` 在数据目录下的 `runtime/ferry.instance.json` 记录实例身份。若命令提示归属不符，请核对启动参数和实际进程，保留运行记录以便排查。
 
 ## 排障与恢复
 
@@ -44,6 +46,8 @@ Ferry 自带后台服务管理命令。在仓库根目录执行 `uv run --locked
 Ferry 面向本机使用。管理接口可以修改连接和客户端配置，请勿将监听端口直接暴露到不受信任的网络。
 
 ## 本地开发
+
+前台调试可用 `uv run --locked python -m backend serve`，加上 `--reload` 可在代码变更后自动重载。按 Ctrl+C 退出。与后台实例并行运行时，用 `--port` 和 `--data-dir` 指定独立端口和数据目录。
 
 后端运行时可在 `frontend/` 执行 `pnpm dev`，开发服务器将 API 请求代理给本机后端。后端使用自定义地址时，通过 `VITE_API_PROXY` 指定代理目标。管理接口变更后执行 `pnpm generate:api`，从后端离线生成 TypeScript 类型。
 

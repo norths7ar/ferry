@@ -1,1 +1,1 @@
-"""Standalone local service manager for Ferry."""
+"""Project entry point for python -m service."""

@@ -8,11 +8,11 @@ version = "0.1.0"
 description = "Personal local model gateway"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.14,<3.15"
+requires-python = ">=3.15,<3.16"
 dependencies = [
     "fastapi>=0.165.0",
     "httpx>=0.28.0",
-    "psutil>=7.2.2",
+    "local-service==0.3.0",
     "pydantic>=2.11.0",
     "ruamel-yaml>=0.19.1",
     "tomlkit>=0.15.3",
@@ -22,12 +22,14 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pyright==1.1.414",
-    "ruff==0.17.5",
-    "types-psutil==7.2.2.20261122",
+    "ruff==0.17.7",
 ]
 
+[tool.uv.sources]
+local-service = { git = "https://github.com/norths7ar/local-service.git", tag = "v0.3.0" }
+
 [tool.uv]
-required-version = ">=0.13.8"
+required-version = ">=0.13.14"
 
 [tool.hatch.build.targets.wheel]
 packages = ["backend", "service"]
@@ -35,7 +37,7 @@ packages = ["backend", "service"]
 [tool.pyright]
 include = ["backend", "service"]
 typeCheckingMode = "standard"
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 pythonPlatform = "Windows"
 exclude = ["**/node_modules", "**/__pycache__", "**/.*"]
 venvPath = "."

@@ -1,8 +1,5 @@
 """FastAPI application entry point for Ferry."""
 
-from __future__ import annotations
-
-import os
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
@@ -10,13 +7,14 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
+from local_service import health_payload, serve
 from starlette.exceptions import HTTPException
 
 from backend.api import build_management_router
 from backend.api.common import error_response
 from backend.auth import ChatGPTAuth
 from backend.catalog import ModelCatalog
-from backend.config import RuntimeConfig, load_runtime_config
+from backend.config import SERVICE_ID, RuntimeConfig, load_runtime_config
 from backend.frontend import mount_frontend
 from backend.gateway import Gateway, build_router
 from backend.models_dev import ModelsDevCache
@@ -24,8 +22,10 @@ from backend.providers import ModelDiscovery, OutboundHTTP
 from backend.providers.openai_metadata import CodexCatalogCache
 from backend.storage import Storage
 
-SERVICE_ID = "ferry"
-HEALTH_SCHEMA_VERSION = 1
+
+def _mark_stopping(application: FastAPI) -> None:
+    application.state.shutting_down = True
+    application.state.ready = False
 
 
 def create_app(config: RuntimeConfig | None = None) -> FastAPI:
@@ -58,15 +58,10 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
                 gateway = Gateway(storage, outbound)
                 resources.callback(gateway.close)
                 application.state.gateway = gateway
+                resources.callback(_mark_stopping, application)
                 application.state.ready = True
-                try:
-                    yield
-                finally:
-                    application.state.shutting_down = True
-                    application.state.ready = False
+                yield
         finally:
-            application.state.shutting_down = True
-            application.state.ready = False
             application.state.storage = None
             application.state.http = None
             application.state.chatgpt = None
@@ -102,17 +97,9 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
     @application.get("/health")
     async def health() -> JSONResponse:
         is_ok = bool(application.state.ready) and not bool(application.state.shutting_down)
-        detail = (
-            "运行中" if is_ok else "正在停止" if application.state.shutting_down else "尚未就绪"
-        )
-        payload = {
-            "schema_version": HEALTH_SCHEMA_VERSION,
-            "ok": is_ok,
-            "service": SERVICE_ID,
-            "pid": os.getpid(),
-            "port": runtime_config.port,
-            "detail": detail,
-        }
+        payload = health_payload(SERVICE_ID, runtime_config.port, ready=is_ok)
+        if not is_ok:
+            payload["detail"] = "正在停止" if application.state.shutting_down else "尚未就绪"
         return JSONResponse(
             content=payload,
             status_code=200 if is_ok else 503,
@@ -123,4 +110,10 @@ def create_app(config: RuntimeConfig | None = None) -> FastAPI:
     return application
 
 
-app = create_app()
+def serve_backend(config: RuntimeConfig) -> None:
+    app = create_app(config)
+
+    async def before_stop() -> None:
+        _mark_stopping(app)
+
+    serve(app, host=config.host, port=config.port, before_stop=before_stop)
