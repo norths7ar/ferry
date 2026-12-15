@@ -18,9 +18,18 @@ from backend.protocols.requests import responses_efforts
 from backend.providers.registry import validate_provider
 from backend.storage import ModelRecord, Storage
 
-from . import codex, dsh
 from .files import exclusive_lock, read_text, write_text
-from .types import Client, FieldChange, FileChange, HarnessError, Snapshot, StoredFile
+from .types import (
+    Client,
+    CodexOptions,
+    DshOptions,
+    FieldChange,
+    FileChange,
+    HarnessError,
+    Snapshot,
+    StoredFile,
+)
+lazy from . import codex, dsh
 
 
 class FilePreview(BaseModel):
@@ -183,16 +192,16 @@ class HarnessManager:
         self,
         client: Client,
         target: Path,
-        options: codex.CodexOptions | dsh.DshOptions,
+        options: CodexOptions | DshOptions,
         snapshot: Snapshot | None,
     ) -> list[FileChange]:
         if snapshot is not None and snapshot.phase == "pending":
             raise HarnessError(
                 "recovery_required", "Restore the interrupted operation before applying"
             )
-        if client == "codex" and isinstance(options, codex.CodexOptions):
+        if client == "codex" and isinstance(options, CodexOptions):
             return codex.prepare_apply(target, options, self._models(), self._base_url(), snapshot)
-        if client == "dsh" and isinstance(options, dsh.DshOptions):
+        if client == "dsh" and isinstance(options, DshOptions):
             return dsh.prepare_apply(target, options, self._models(), self._base_url(), snapshot)
         raise HarnessError("invalid_options", "Harness options do not match the client")
 
@@ -257,7 +266,7 @@ class HarnessManager:
         self,
         client: Client,
         target: Path,
-        options: codex.CodexOptions | dsh.DshOptions | None = None,
+        options: CodexOptions | DshOptions | None = None,
     ) -> HarnessPreview:
         snapshot = self._load(client, target)
         changes = (
@@ -358,7 +367,7 @@ class HarnessManager:
         self,
         client: Client,
         target: Path,
-        options: codex.CodexOptions | dsh.DshOptions | None,
+        options: CodexOptions | DshOptions | None,
         revision: str | None = None,
     ) -> HarnessResult:
         with self._locks(client, target, restoring=options is None):

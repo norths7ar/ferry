@@ -2,6 +2,8 @@
 
 from urllib.parse import quote, urlsplit
 
+import httpx
+
 from backend.storage import ProviderRecord
 
 from .registry import Protocol, matched_destination, validate_provider
@@ -45,7 +47,5 @@ def generation_endpoint(
         path += "/messages"
     address = parsed._replace(path=path, fragment="").geturl()
     if effective_protocol == "google-genai" and stream:
-        import httpx
-
         address = str(httpx.URL(address).copy_merge_params({"alt": "sse"}))
     return address

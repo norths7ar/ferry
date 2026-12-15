@@ -8,6 +8,7 @@ from uuid import uuid4
 from backend.providers.registry import Protocol
 
 from .ir import JsonObject, ProtocolError, ReasoningBlock, TextBlock, ToolCallBlock, Usage
+from .responses import encode_response
 from .sse import sse
 from .stream_types import StreamAccumulator, StreamEvent
 
@@ -264,8 +265,6 @@ class StreamEncoder:
         return []
 
     def finish(self) -> list[bytes]:
-        from .responses import encode_response
-
         response = self.accumulator.response()
         result: list[bytes] = []
         for key, block in self.accumulator._slots.items():

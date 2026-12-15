@@ -6,6 +6,7 @@ import httpx
 
 from backend.auth.chatgpt import ChatGPTAuth
 from backend.storage import ProviderRecord, Storage
+lazy from backend.protocols.ir import ProtocolError
 
 from .registry import Protocol, preset, validate_base_url, validate_provider
 
@@ -108,8 +109,6 @@ class OutboundHTTP:
         The read timeout bounds inactivity, not the duration of a generation.
         """
         if provider.kind == "chatgpt" and "x-codex-turn-state" in httpx.Headers(headers or {}):
-            from backend.protocols.ir import ProtocolError
-
             raise ProtocolError("Unbound ChatGPT turn state cannot be replayed.")
         return await self._send(
             provider, method, url, content=content, incoming=headers, stream=True, protocol=protocol

@@ -9,7 +9,7 @@ import copy
 import io
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import JsonValue
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.emitter import RoundTripEmitter
@@ -20,14 +20,10 @@ from ruamel.yaml.util import load_yaml_guess_indent
 from backend.storage import ModelRecord
 
 from .files import read_text
-from .types import FieldChange, FileChange, HarnessError, Snapshot
+from .types import DshOptions, FieldChange, FileChange, HarnessError, Snapshot
 
 LEGACY_FIELD = "llm-pi-ai.providers.ferry"
 PROFILE_FIELD = "[id=llm-pi-ai].config.providers.ferry"
-
-
-class DshOptions(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 class _BoundaryComment(CommentToken):

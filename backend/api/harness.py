@@ -5,8 +5,6 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import Field, model_validator
 
-from backend.harness.codex import CodexOptions
-from backend.harness.dsh import DshOptions
 from backend.harness.manager import (
     HarnessManager,
     HarnessPreview,
@@ -15,6 +13,7 @@ from backend.harness.manager import (
     TargetInput,
     target_path,
 )
+from backend.harness.types import CodexOptions, DshOptions
 
 from .common import ERROR_RESPONSES, ManagementRoute, get_storage
 
