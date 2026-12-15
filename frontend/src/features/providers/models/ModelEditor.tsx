@@ -7,19 +7,15 @@ import {
   fieldNames,
   modelIdLabel,
   sourceLabels,
-  type Metadata,
   type MetadataField,
 } from "../../../lib/model-fields";
 import { isProtocol, protocols } from "../provider-protocols";
 import type { Model, Provider } from "../types";
 import { createStaticModel, updateModelMetadata } from "./model-requests";
 
-type Protocol = Provider["protocol"];
-const MODEL_LIMITS = ["context_length", "max_input_tokens", "max_output_tokens"] as const;
-const CODEX_LIMITS = ["codex_context_window", "codex_max_context_window"] as const;
-const LIMITS = [...MODEL_LIMITS, ...CODEX_LIMITS] as const;
-type Limit = (typeof LIMITS)[number];
+import { MODEL_LIMITS, CODEX_LIMITS, type Limit, useModelDraft } from "./useModelDraft";
 
+type Protocol = Provider["protocol"];
 const MODALITY_OPTIONS = [
   { id: "text", label: "文本" },
   { id: "image", label: "图片" },
@@ -56,27 +52,14 @@ export function ModelEditor({
   onSaving: (pending: boolean) => void;
 }) {
   const [sources, showSources] = useState(false);
-  const [nativeId, setNativeId] = useState(model?.native_model_id ?? "");
-  const [displayName, setDisplayName] = useState(model?.display_name ?? "");
-  const [limits, setLimits] = useState(() =>
-    Object.fromEntries(LIMITS.map((field) => [field, model?.[field]?.toString() ?? ""])),
+  const { draft, dirty, change, changeLimit, toggle, buildMetadata } = useModelDraft(
+    model,
+    onDirty,
   );
-  const [supportsReasoning, setSupportsReasoning] = useState(model?.supports_reasoning ?? null);
-  const [protocolOverride, setProtocolOverride] = useState<Protocol | "">(model?.protocol ?? "");
-  const [modalities, setModalities] = useState<string[]>(
-    model ? [...model.input_modalities] : ["text"],
+  const { nativeId, limits, visible, priority } = draft;
+  const additionalLevels = draft.reasoning_levels.filter(
+    (level) => !REASONING_OPTIONS.includes(level),
   );
-  const [reasoning, setReasoning] = useState<string[]>(model ? [...model.reasoning_levels] : []);
-  const [visible, setVisible] = useState(model?.visible ?? true);
-  const [priority, setPriority] = useState(model?.priority.toString() ?? "0");
-  const [dirty, setDirty] = useState<Set<MetadataField>>(new Set());
-  const additionalLevels = reasoning.filter((level) => !REASONING_OPTIONS.includes(level));
-
-  const markDirty = (field: MetadataField) => {
-    onDirty();
-    setDirty((previous) => new Set(previous).add(field));
-  };
-
   function label(field: MetadataField) {
     const changed = dirty.has(field);
     const manual = model && Object.hasOwn(model.sources.manual, field);
@@ -113,8 +96,7 @@ export function ModelEditor({
           placeholder="未知"
           value={limits[field]}
           onChange={(event) => {
-            setLimits({ ...limits, [field]: event.target.value });
-            markDirty(field);
+            changeLimit(field, event.target.value);
           }}
           aria-label={fieldNames[field]}
         />
@@ -122,35 +104,9 @@ export function ModelEditor({
     );
   }
 
-  const toggleItem = (
-    list: string[],
-    value: string,
-    setter: (next: string[]) => void,
-    field: MetadataField,
-  ) => {
-    const next = list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-    setter(next);
-    markDirty(field);
-  };
-
   const save = useMutation({
     mutationFn: async () => {
-      const metadata: Metadata = {};
-      if (!model || dirty.has("display_name")) metadata.display_name = displayName.trim() || null;
-      for (const field of LIMITS) {
-        if (!model || dirty.has(field))
-          metadata[field] = limits[field] ? Number(limits[field]) : null;
-      }
-      if (!model || dirty.has("supports_reasoning"))
-        metadata.supports_reasoning = supportsReasoning;
-      if (!model || dirty.has("protocol")) metadata.protocol = protocolOverride || null;
-      if (!model || dirty.has("input_modalities"))
-        metadata.input_modalities = modalities.length ? modalities : ["text"];
-      if (supportsReasoning !== false && (!model || dirty.has("reasoning_levels")))
-        metadata.reasoning_levels = reasoning;
-      if (!model) metadata.visible = visible;
-      if (!model || dirty.has("priority")) metadata.priority = Number(priority);
-
+      const metadata = buildMetadata();
       if (model) {
         await updateModelMetadata({ route_id: model.route_id, metadata });
       } else {
@@ -194,8 +150,7 @@ export function ModelEditor({
                 placeholder="例如 gemini-2.5-pro"
                 value={nativeId}
                 onChange={(e) => {
-                  setNativeId(e.target.value);
-                  onDirty();
+                  change("nativeId", e.target.value);
                 }}
               />
             </label>
@@ -205,11 +160,10 @@ export function ModelEditor({
               {label("display_name")}
               <TextField.Root
                 aria-label={fieldNames.display_name}
-                value={displayName}
+                value={draft.display_name}
                 placeholder={nativeId || "留空使用模型 ID"}
                 onChange={(e) => {
-                  setDisplayName(e.target.value);
-                  markDirty("display_name");
+                  change("display_name", e.target.value);
                 }}
               />
             </div>
@@ -222,8 +176,7 @@ export function ModelEditor({
                 required
                 value={priority}
                 onChange={(e) => {
-                  setPriority(e.target.value);
-                  markDirty("priority");
+                  change("priority", e.target.value);
                 }}
               />
             </div>
@@ -237,8 +190,7 @@ export function ModelEditor({
                 aria-label={fieldNames.visible}
                 aria-checked={visible}
                 onClick={() => {
-                  setVisible(!visible);
-                  onDirty();
+                  change("visible", !visible);
                 }}
               />
             </div>
@@ -247,14 +199,12 @@ export function ModelEditor({
             <div>
               {label("protocol")}
               <Select.Root
-                value={protocolOverride || "__inherit__"}
+                value={draft.protocol || "__inherit__"}
                 onValueChange={(value) => {
                   if (value === "__inherit__") {
-                    setProtocolOverride("");
-                    markDirty("protocol");
+                    change("protocol", "");
                   } else if (isProtocol(value)) {
-                    setProtocolOverride(value);
-                    markDirty("protocol");
+                    change("protocol", value);
                   }
                 }}
               >
@@ -286,11 +236,11 @@ export function ModelEditor({
               {MODALITY_OPTIONS.map(({ id, label }) => (
                 <button
                   type="button"
-                  aria-pressed={modalities.includes(id)}
+                  aria-pressed={draft.input_modalities.includes(id)}
                   key={id}
-                  onClick={() => toggleItem(modalities, id, setModalities, "input_modalities")}
+                  onClick={() => toggle("input_modalities", id)}
                 >
-                  {modalities.includes(id) && <Check size={12} />}
+                  {draft.input_modalities.includes(id) && <Check size={12} />}
                   {label}
                 </button>
               ))}
@@ -299,10 +249,11 @@ export function ModelEditor({
           <div>
             {label("supports_reasoning")}
             <Select.Root
-              value={supportsReasoning === null ? "unknown" : String(supportsReasoning)}
+              value={
+                draft.supports_reasoning === null ? "unknown" : String(draft.supports_reasoning)
+              }
               onValueChange={(value) => {
-                setSupportsReasoning(value === "unknown" ? null : value === "true");
-                markDirty("supports_reasoning");
+                change("supports_reasoning", value === "unknown" ? null : value === "true");
               }}
             >
               <Select.Trigger aria-label={fieldNames.supports_reasoning} />
@@ -313,18 +264,18 @@ export function ModelEditor({
               </Select.Content>
             </Select.Root>
           </div>
-          {supportsReasoning !== false && (
+          {draft.supports_reasoning !== false && (
             <div>
               {label("reasoning_levels")}
               <div className="fi-chips" role="group" aria-label={fieldNames.reasoning_levels}>
                 {REASONING_OPTIONS.map((level) => (
                   <button
                     type="button"
-                    aria-pressed={reasoning.includes(level)}
+                    aria-pressed={draft.reasoning_levels.includes(level)}
                     key={level}
-                    onClick={() => toggleItem(reasoning, level, setReasoning, "reasoning_levels")}
+                    onClick={() => toggle("reasoning_levels", level)}
                   >
-                    {reasoning.includes(level) && <Check size={12} />}
+                    {draft.reasoning_levels.includes(level) && <Check size={12} />}
                     {level}
                   </button>
                 ))}
